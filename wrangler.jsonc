@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "x402-agent-utils",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-02-14",
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    // Ladislavova verejná Base adresa z Phantomu (sem chodia platby USDC)
+    "PAY_TO_ADDRESS": "0x0c6ebca299ffee8114cdbf896aebdda376027df8",
+    // Bezplatný x402 v2 facilitátor bez API kľúča a KYC (alternatíva: "https://x402.dexter.cash")
+    "FACILITATOR_URL": "https://facilitator.payai.network",
+    // CAIP-2 identifikátor siete Base Mainnet (pre testnet použite "eip155:84532")
+    "NETWORK": "eip155:8453",
+    "SERVICE_NAME": "Agent Utils x402 API"
+  }
+}

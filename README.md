@@ -1,0 +1,92 @@
+# Agent Utils x402 API & MCP Server
+
+26 pay-per-request utilities for AI agents — exposed as both **REST API (x402 v2)** and **Streamable HTTP MCP Server** on Cloudflare Workers, settled per request in **USDC on Base** (`eip155:8453`). Zero API keys, zero subscriptions, zero sign-up.
+
+- **Live API & Docs:** https://x402-agent-utils.steeling.workers.dev
+- **Remote MCP Endpoint (Streamable HTTP):** `https://x402-agent-utils.steeling.workers.dev/mcp`
+- **OpenAPI 3.1 Spec:** https://x402-agent-utils.steeling.workers.dev/openapi.json
+- **x402 Discovery:** https://x402-agent-utils.steeling.workers.dev/.well-known/x402
+- **Agent2Agent (A2A) Card:** https://x402-agent-utils.steeling.workers.dev/.well-known/agent.json
+- **LLMs Discovery:** https://x402-agent-utils.steeling.workers.dev/llms.txt
+
+## Quick Connect (MCP)
+
+### Cursor / Claude Desktop / Windsurf
+
+```json
+{
+  "mcpServers": {
+    "x402-agent-utils": {
+      "url": "https://x402-agent-utils.steeling.workers.dev/mcp"
+    }
+  }
+}
+```
+
+### Glama MCP Directory
+
+You can browse all 26 tools, check the server's quality score, and test the server online using [MCP Inspector](https://glama.ai/mcp/inspector) via the [Glama MCP Server Directory](https://glama.ai/mcp/servers).
+
+## Available Tools (26)
+
+All 26 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unpaid requests return standard **HTTP 402 Payment Required** with x402 v2 `PAYMENT-REQUIRED` headers.
+
+| Endpoint | Price (Base USDC) | Description |
+| --- | --- | --- |
+| `/api/md` | $0.003 | Fetch any public web page URL and convert its HTML into clean, compact Markdown without scripts, styles, navigation, or boilerplate |
+| `/api/page-meta` | $0.002 | Structured metadata from a public web page URL: title, description, OpenGraph tags, Twitter cards, canonical URL, language, favicon, and resolved links |
+| `/api/validate` | $0.002 | Deterministic validation of IBAN bank numbers (MOD-97 + country length), EAN/UPC barcodes (GS1 check digit), email addresses (syntax + optional MX DNS check), or JSON payloads against a JSON Schema |
+| `/api/dns` | $0.002 | Look up DNS records (A, AAAA, MX, TXT, CNAME, NS) and inspect SPF and DMARC email authentication policies for any domain via Cloudflare DNS-over-HTTPS |
+| `/api/mcp-audit` | $0.015 | Perform a pre-install security audit of an npm or MCP server package, inspecting lifecycle scripts, suspicious shell patterns, dependency surface, license, repository, and maintainers |
+| `/api/web-security` | $0.008 | Audit a website's security posture including HTTPS enforcement, redirect chain, HTTP security headers (HSTS, CSP, X-Frame-Options, etc.), robots.txt, sitemap.xml, and SPF/DMARC/CAA DNS records |
+| `/api/extract-data` | $0.005 | Deterministically extract structured data from any public web page including JSON-LD / Schema.org blocks, HTML tables as JSON, RSS/Atom feeds, public emails, and social profile links |
+| `/api/base-peek` | $0.005 | A fast on-chain lookup on Base mainnet (eip155:8453) for an address (ETH balance, USDC balance, EOA vs contract, nonce) or a transaction hash (status, from, to, value, block, gas used) |
+| `/api/token-safety` | $0.015 | A real-time EVM/Base token security and rug-pull check (honeypot, buy/sell tax, mintable, proxy, blacklist, owner privileges, DEX liquidity, 24h volume, and 0-100 risk score) across Base, Ethereum, Arbitrum, Optimism, Polygon, and BSC |
+| `/api/gas-quote` | $0.005 | Live multi-chain EVM gas prices (baseFee, priorityFee, recommendedMaxFee in gwei) and exact USD transaction cost estimates for ETH transfer, ERC-20 transfer, DEX swap, NFT mint, or a custom gasLimit on Base, Ethereum, Arbitrum, Optimism, Polygon, or all chains at once |
+| `/api/github-audit` | $0.010 | A health, maintenance, and governance audit of any public GitHub repository (stars, forks, open issues ratio, license, SECURITY.md, README, Code of Conduct, staleness, and 0-100 score/grade) before adopting a dependency |
+| `/api/openapi-lint` | $0.005 | Lint and score an OpenAPI 3.x JSON specification (by URL or inline JSON) for schema quality, operationIds, error responses, and AI-agent / x402 payment readiness |
+| `/api/sitemap-crawl` | $0.005 | Discover a website's robots.txt crawl rules, sitemap index files, and structured page URLs (with lastmod, priority, changefreq) before scraping or indexing |
+| `/api/page-diff` | $0.005 | A fast line-level diff, similarity score, added/removed lines, and concise hunks between two text/markdown/JSON snapshots or two live public web page URLs |
+| `/api/rss-digest` | $0.003 | Fetch any public RSS 2.0 or Atom feed URL and parse it into clean, structured JSON with feed metadata and HTML-stripped item summaries |
+| `/api/base-tx-decode` | $0.005 | Decode a Base mainnet transaction hash into status, gas fee in ETH and USD, 4-byte method selector name, and human-readable ERC-20 Transfer/Approval events including Base USDC |
+| `/api/ens-resolve` | $0.003 | Forward or reverse resolution for Ethereum ENS (.eth) names, Base Basenames (.base.eth), or 0x EVM addresses with avatar metadata |
+| `/api/domain-intel` | $0.008 | A complete domain intelligence report combining Cloudflare DNS (A, AAAA, NS, MX, TXT, DNSSEC), email authentication score (SPF/DMARC), authoritative RDAP registration age/registrar/expiry, and risk flags |
+| `/api/jwt-inspect` | $0.002 | Safely decode a JWT header and payload via POST, check alg security (e.g. alg:none), evaluate exp/nbf/iat expiration timing, and score token hygiene without leaking tokens in URLs |
+| `/api/cron-explain` | $0.002 | Validate a 5-field cron expression (or @macro), translate it into plain English, flag high-frequency pitfalls, and calculate the next exact UTC execution timestamps |
+| `/api/base-balances` | $0.004 | A single-call Base mainnet portfolio check: returns ETH plus top ERC-20 token balances (USDC, WETH, cbBTC, DAI, USDbC) with USD values, gas readiness, and x402 USDC readiness |
+| `/api/http-probe` | $0.003 | Probe any public HTTP/HTTPS endpoint for live status, latency, full redirect chain (up to 5 SSRF-checked hops), CORS, rate-limit headers, caching, and x402 payment detection |
+| `/api/email-auth` | $0.010 | A full email deliverability and spoofing security audit for any domain via DNS-over-HTTPS: MX provider detection, deep SPF lookup count (RFC 7208 10-lookup check) and all-policy, DMARC policy/enforcement/reporting, common + custom DKIM selector detection, MTA-STS, TLS-RPT, BIMI, plus 0-100 score, grade, spoofing risk, and actionable fixes |
+| `/api/ai-readiness` | $0.012 | Audit any website's AI-agent and LLM readiness: parses robots.txt rules for 10 major AI crawlers (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, GrokBot, etc.), checks /llms.txt, /llms-full.txt, /sitemap.xml, /.well-known/x402, /.well-known/agent.json, and homepage JSON-LD/OpenGraph/semantic HTML, returning a 0-100 score, grade, and prioritized recommendations |
+| `/api/x402-audit` | $0.012 | Audit any x402 pay-per-request endpoint before paying or listing it: probes HTTP 402 latency, decodes x402 v2 PAYMENT-REQUIRED header or v1 JSON body, validates network/asset/payTo/scheme/amount, bazaar schema, description quality, /.well-known/x402 and /openapi.json, returning a 0-100 score, grade, issues, and recommendations |
+| `/api/chain-tvl` | $0.005 | Live DeFi Total Value Locked (TVL) rankings and market share across blockchains (Ethereum, Base, Solana, Arbitrum, BSC, etc.) from DefiLlama, with optional chain lookup, minTvlUsd filter, and top-N leaderboard |
+
+## Free Discovery Endpoints
+
+- `GET /health` — service health check
+- `GET /openapi.json` — OpenAPI 3.1 specification
+- `GET /.well-known/x402` — x402 v2 resource manifest
+- `GET /.well-known/agent.json` — Agent2Agent (A2A) Agent Card
+- `GET /llms.txt` — LLM-friendly plain-text overview
+- `POST /mcp` — Streamable HTTP MCP (`initialize` and `tools/list` are free; `tools/call` settles via x402 v2)
+
+## Self-Hosting on Cloudflare Workers
+
+```bash
+npm install
+npm test
+npm run typecheck
+# Set your own PAY_TO_ADDRESS in wrangler.jsonc
+npm run deploy
+```
+
+## Tech Stack
+
+- **Runtime:** Cloudflare Workers (Edge, ~1 ms cold start)
+- **Framework:** Hono + TypeScript
+- **Payments:** x402 v2 (USDC on Base Mainnet, `eip155:8453`)
+- **Protocols:** Streamable HTTP MCP, OpenAPI 3.1, Agent2Agent (A2A)
+- **Security:** Built-in SSRF protection blocking private/internal IP ranges and metadata endpoints
+
+## License
+
+MIT

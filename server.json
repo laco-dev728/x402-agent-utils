@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.laco-dev728/x402-agent-utils",
+  "title": "Agent Utils x402 API & MCP",
+  "description": "26 pay-per-request utilities for AI agents (HTML-to-Markdown, SEO meta, DNS/RDAP domain intel, RSS digest, Base portfolio & tx decoder, token safety, multi-chain gas quote, DeFi chain TVL, x402 endpoint auditor, ENS/Basenames, GitHub audit, OpenAPI lint, HTTP probe, email auth audit, website AI-readiness audit, JWT & cron) paid per call in Base USDC via x402 v2. Zero API keys.",
+  "version": "1.6.0",
+  "websiteUrl": "https://x402-agent-utils.steeling.workers.dev",
+  "repository": {
+    "url": "https://github.com/laco-dev728/x402-agent-utils",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://x402-agent-utils.steeling.workers.dev/mcp"
+    }
+  ]
+}

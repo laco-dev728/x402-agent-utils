@@ -1,0 +1,781 @@
+import type { Context } from "hono";
+import type { Env, PaidRouteConfig } from "./types";
+import { PAID_ROUTES } from "./routesConfig";
+import {
+  buildPaymentRequired,
+  create402Response,
+  encodeBase64Json,
+  settleWithFacilitator,
+  verifyIncomingPayment,
+} from "./x402";
+import { fetchUrlAsMarkdown } from "./tools/markdown";
+import { fetchPageMeta } from "./tools/pageMeta";
+import {
+  validateEan,
+  validateEmail,
+  validateIban,
+  validateJsonSchema,
+} from "./tools/validate";
+import { dnsLookup } from "./tools/dns";
+import { auditMcpPackage } from "./tools/mcpAudit";
+import { auditWebSecurity } from "./tools/webSecurity";
+import { fetchAndExtractData } from "./tools/extractData";
+import { peekBaseOnchain } from "./tools/basePeek";
+import { analyzeTokenSafety } from "./tools/tokenSafety";
+import { estimateGasQuote } from "./tools/gasQuote";
+import { auditGithubRepo } from "./tools/githubAudit";
+import { lintOpenApi } from "./tools/openapiLint";
+import { crawlSitemap } from "./tools/sitemapCrawl";
+import { diffPages } from "./tools/pageDiff";
+import { parseRssFeed } from "./tools/rssDigest";
+import { decodeBaseTx } from "./tools/baseTxDecode";
+import { resolveEnsName } from "./tools/ensResolve";
+import { inspectDomainIntel } from "./tools/domainIntel";
+import { inspectJwt } from "./tools/jwtInspect";
+import { explainCron } from "./tools/cronExplain";
+import { checkBaseBalances } from "./tools/baseBalances";
+import { probeHttpEndpoint } from "./tools/httpProbe";
+import { auditEmailAuth } from "./tools/emailAuth";
+import { auditAiReadiness } from "./tools/aiReadiness";
+import { auditX402Endpoint } from "./tools/x402Audit";
+import { getChainTvl } from "./tools/chainTvl";
+import { SsrfError } from "./ssrf";
+
+interface JsonRpcRequest {
+  jsonrpc: "2.0";
+  id?: string | number | null;
+  method: string;
+  params?: Record<string, unknown>;
+}
+
+const MCP_TOOLS = [
+  {
+    name: "fetch_markdown",
+    description: `${PAID_ROUTES.md.description} Price: ${PAID_ROUTES.md.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: { type: "string", description: "Public http(s) URL to fetch and convert to Markdown" },
+        maxChars: { type: "integer", description: "Optional max output characters (500-200000, default 50000)" },
+      },
+      required: ["url"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.md.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "extract_page_meta",
+    description: `${PAID_ROUTES.pageMeta.description} Price: ${PAID_ROUTES.pageMeta.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: { type: "string", description: "Public http(s) URL to inspect" },
+        maxLinks: { type: "integer", description: "Optional max extracted links (1-200, default 50)" },
+      },
+      required: ["url"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.pageMeta.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "validate_data",
+    description: `${PAID_ROUTES.validate.description} Price: ${PAID_ROUTES.validate.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        type: { type: "string", enum: ["iban", "ean", "email", "json_schema"] },
+        value: { description: "Value to validate (string for iban/ean/email, any JSON for json_schema)" },
+        checkMx: { type: "boolean", description: "For email: also verify MX DNS records via Cloudflare DoH" },
+        schema: { type: "object", description: "For json_schema: JSON Schema object to validate against" },
+      },
+      required: ["type", "value"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.validate.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "dns_lookup",
+    description: `${PAID_ROUTES.dns.description} Price: ${PAID_ROUTES.dns.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        domain: { type: "string", description: "Domain name to query (e.g. cloudflare.com)" },
+        types: {
+          type: "array",
+          items: { type: "string", enum: ["A", "AAAA", "MX", "TXT", "CNAME", "NS"] },
+          description: "DNS record types to fetch (default: A, AAAA, MX, TXT, NS)",
+        },
+        checkEmailAuth: { type: "boolean", description: "Also inspect SPF and DMARC policies (default true)" },
+      },
+      required: ["domain"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.dns.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "audit_mcp_package",
+    description: `${PAID_ROUTES.mcpAudit.description} Price: ${PAID_ROUTES.mcpAudit.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        package: { type: "string", description: "npm package name (e.g. @modelcontextprotocol/server-filesystem or lodash)" },
+        version: { type: "string", description: "Optional semver version or dist-tag (default: latest)" },
+      },
+      required: ["package"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.mcpAudit.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "audit_web_security",
+    description: `${PAID_ROUTES.webSecurity.description} Price: ${PAID_ROUTES.webSecurity.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: { type: "string", description: "Public http(s) URL to audit for HTTPS, security headers, robots/sitemap, and SPF/DMARC/CAA" },
+      },
+      required: ["url"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.webSecurity.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "extract_structured_data",
+    description: `${PAID_ROUTES.extractData.description} Price: ${PAID_ROUTES.extractData.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: { type: "string", description: "Public http(s) URL to extract JSON-LD, HTML tables, RSS/Atom feeds, emails, and social links from" },
+      },
+      required: ["url"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.extractData.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "peek_base_onchain",
+    description: `${PAID_ROUTES.basePeek.description} Price: ${PAID_ROUTES.basePeek.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        address: { type: "string", description: "Base EVM address (0x + 40 hex chars)" },
+        tx: { type: "string", description: "Base transaction hash (0x + 64 hex chars)" },
+      },
+    },
+    annotations: { priceUsd: PAID_ROUTES.basePeek.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "check_token_safety",
+    description: `${PAID_ROUTES.tokenSafety.description} Price: ${PAID_ROUTES.tokenSafety.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        address: {
+          type: "string",
+          description: "EVM token contract address (0x + 40 hex chars)",
+        },
+        chain: {
+          type: "string",
+          description: "Chain name or ID: base (8453, default), ethereum (1), arbitrum (42161), optimism (10), polygon (137), bsc (56)",
+        },
+      },
+      required: ["address"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.tokenSafety.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "estimate_gas_quote",
+    description: `${PAID_ROUTES.gasQuote.description} Price: ${PAID_ROUTES.gasQuote.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        chain: {
+          type: "string",
+          description: 'Target EVM chain: "base" (default), "ethereum", "arbitrum", "optimism", "polygon", or "all" to compare all 5 chains',
+        },
+        gasLimit: {
+          type: "integer",
+          description: "Optional custom gas limit (21000-30000000) to include a custom USD cost estimate",
+        },
+      },
+    },
+    annotations: { priceUsd: PAID_ROUTES.gasQuote.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "audit_github_repo",
+    description: `${PAID_ROUTES.githubAudit.description} Price: ${PAID_ROUTES.githubAudit.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        repo: {
+          type: "string",
+          description: 'GitHub repository ("owner/name" or "https://github.com/owner/name")',
+        },
+      },
+      required: ["repo"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.githubAudit.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "lint_openapi_spec",
+    description: `${PAID_ROUTES.openapiLint.description} Price: ${PAID_ROUTES.openapiLint.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: {
+          type: "string",
+          description: "Public http(s) URL to an OpenAPI 3.x JSON specification",
+        },
+        spec: {
+          type: "object",
+          description: "Inline OpenAPI 3.x JSON object (alternative to url)",
+        },
+      },
+    },
+    annotations: { priceUsd: PAID_ROUTES.openapiLint.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "crawl_sitemap",
+    description: `${PAID_ROUTES.sitemapCrawl.description} Price: ${PAID_ROUTES.sitemapCrawl.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: {
+          type: "string",
+          description: "Website root URL or domain (e.g. https://example.com)",
+        },
+        maxUrls: {
+          type: "integer",
+          description: "Maximum number of sitemap URLs to return (1-200, default 50)",
+        },
+      },
+      required: ["url"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.sitemapCrawl.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "diff_pages",
+    description: `${PAID_ROUTES.pageDiff.description} Price: ${PAID_ROUTES.pageDiff.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        before: { type: "string", description: "Original text/markdown/JSON snapshot" },
+        after: { type: "string", description: "Updated text/markdown/JSON snapshot" },
+        urlA: { type: "string", description: "First public http(s) URL to compare" },
+        urlB: { type: "string", description: "Second public http(s) URL to compare" },
+        maxDiffLines: { type: "integer", description: "Max added/removed lines returned (1-300, default 100)" },
+        ignoreWhitespace: { type: "boolean", description: "Trim leading/trailing whitespace before comparing" },
+      },
+    },
+    annotations: { priceUsd: PAID_ROUTES.pageDiff.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "parse_rss_feed",
+    description: `${PAID_ROUTES.rssDigest.description} Price: ${PAID_ROUTES.rssDigest.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: { type: "string", description: "Public RSS 2.0 or Atom feed URL" },
+        limit: { type: "integer", description: "Max items to return (1-50, default 15)" },
+      },
+      required: ["url"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.rssDigest.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "decode_base_tx",
+    description: `${PAID_ROUTES.baseTxDecode.description} Price: ${PAID_ROUTES.baseTxDecode.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        txHash: { type: "string", description: "Base mainnet transaction hash (0x + 64 hex chars)" },
+      },
+      required: ["txHash"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.baseTxDecode.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "resolve_ens_name",
+    description: `${PAID_ROUTES.ensResolve.description} Price: ${PAID_ROUTES.ensResolve.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "ENS name (.eth), Basename (.base.eth), or 0x EVM address" },
+      },
+      required: ["query"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.ensResolve.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "inspect_domain_intel",
+    description: `${PAID_ROUTES.domainIntel.description} Price: ${PAID_ROUTES.domainIntel.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        domain: { type: "string", description: "Domain name or URL to inspect" },
+      },
+      required: ["domain"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.domainIntel.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "inspect_jwt",
+    description: `${PAID_ROUTES.jwtInspect.description} Price: ${PAID_ROUTES.jwtInspect.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        token: { type: "string", description: "JWT string (header.payload.signature)" },
+      },
+      required: ["token"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.jwtInspect.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "explain_cron",
+    description: `${PAID_ROUTES.cronExplain.description} Price: ${PAID_ROUTES.cronExplain.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        expression: { type: "string", description: "5-field standard cron expression or @macro" },
+        count: { type: "integer", description: "Number of upcoming UTC runs (1-20, default 5)" },
+        from: { type: "string", description: "Optional ISO-8601 start timestamp (defaults to now UTC)" },
+      },
+      required: ["expression"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.cronExplain.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "check_base_balances",
+    description: `${PAID_ROUTES.baseBalances.description} Price: ${PAID_ROUTES.baseBalances.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        address: { type: "string", description: "Base mainnet EVM address (0x + 40 hex chars)" },
+      },
+      required: ["address"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.baseBalances.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "probe_http_endpoint",
+    description: `${PAID_ROUTES.httpProbe.description} Price: ${PAID_ROUTES.httpProbe.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: { type: "string", description: "Public http(s) URL to probe" },
+        method: { type: "string", enum: ["GET", "HEAD"], description: "HTTP method (default GET)" },
+      },
+      required: ["url"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.httpProbe.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "audit_email_auth",
+    description: `${PAID_ROUTES.emailAuth.description} Price: ${PAID_ROUTES.emailAuth.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        domain: { type: "string", description: "Domain name to audit (e.g. github.com)" },
+        selectors: {
+          type: "array",
+          items: { type: "string" },
+          description: "Optional custom DKIM selectors to probe in addition to common defaults (max 6)",
+        },
+      },
+      required: ["domain"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.emailAuth.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "audit_ai_readiness",
+    description: `${PAID_ROUTES.aiReadiness.description} Price: ${PAID_ROUTES.aiReadiness.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: { type: "string", description: "Public website URL to audit for AI-agent readiness" },
+      },
+      required: ["url"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.aiReadiness.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "audit_x402_endpoint",
+    description: `${PAID_ROUTES.x402Audit.description} Price: ${PAID_ROUTES.x402Audit.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: { type: "string", description: "Public x402 endpoint URL to audit" },
+        method: { type: "string", enum: ["GET", "POST"], description: "HTTP method to probe (default GET)" },
+      },
+      required: ["url"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.x402Audit.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "get_chain_tvl",
+    description: `${PAID_ROUTES.chainTvl.description} Price: ${PAID_ROUTES.chainTvl.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        chain: { type: "string", description: "Optional chain name or symbol to look up (e.g. Base, Ethereum, Solana)" },
+        limit: { type: "integer", description: "Number of top chains to return (1-50, default 15)" },
+        minTvlUsd: { type: "number", description: "Optional minimum TVL in USD filter (default 0)" },
+      },
+    },
+    annotations: { priceUsd: PAID_ROUTES.chainTvl.priceUsd, x402Version: 2 },
+  },
+] as const;
+
+const TOOL_ROUTE_MAP: Record<string, PaidRouteConfig> = {
+  fetch_markdown: PAID_ROUTES.md,
+  extract_page_meta: PAID_ROUTES.pageMeta,
+  validate_data: PAID_ROUTES.validate,
+  dns_lookup: PAID_ROUTES.dns,
+  audit_mcp_package: PAID_ROUTES.mcpAudit,
+  audit_web_security: PAID_ROUTES.webSecurity,
+  extract_structured_data: PAID_ROUTES.extractData,
+  peek_base_onchain: PAID_ROUTES.basePeek,
+  check_token_safety: PAID_ROUTES.tokenSafety,
+  estimate_gas_quote: PAID_ROUTES.gasQuote,
+  audit_github_repo: PAID_ROUTES.githubAudit,
+  lint_openapi_spec: PAID_ROUTES.openapiLint,
+  crawl_sitemap: PAID_ROUTES.sitemapCrawl,
+  diff_pages: PAID_ROUTES.pageDiff,
+  parse_rss_feed: PAID_ROUTES.rssDigest,
+  decode_base_tx: PAID_ROUTES.baseTxDecode,
+  resolve_ens_name: PAID_ROUTES.ensResolve,
+  inspect_domain_intel: PAID_ROUTES.domainIntel,
+  inspect_jwt: PAID_ROUTES.jwtInspect,
+  explain_cron: PAID_ROUTES.cronExplain,
+  check_base_balances: PAID_ROUTES.baseBalances,
+  probe_http_endpoint: PAID_ROUTES.httpProbe,
+  audit_email_auth: PAID_ROUTES.emailAuth,
+  audit_ai_readiness: PAID_ROUTES.aiReadiness,
+  audit_x402_endpoint: PAID_ROUTES.x402Audit,
+  get_chain_tvl: PAID_ROUTES.chainTvl,
+};
+
+function rpcResult(id: string | number | null | undefined, result: unknown) {
+  return { jsonrpc: "2.0", id: id ?? null, result };
+}
+
+function rpcError(
+  id: string | number | null | undefined,
+  code: number,
+  message: string,
+  data?: unknown
+) {
+  return {
+    jsonrpc: "2.0",
+    id: id ?? null,
+    error: { code, message, ...(data !== undefined ? { data } : {}) },
+  };
+}
+
+export async function handleMcpRequest(
+  c: Context<{ Bindings: Env }>
+): Promise<Response> {
+  let req: JsonRpcRequest;
+  try {
+    req = (await c.req.json()) as JsonRpcRequest;
+  } catch {
+    return c.json(rpcError(null, -32700, "Parse error: invalid JSON"), 400);
+  }
+
+  if (!req || req.jsonrpc !== "2.0" || typeof req.method !== "string") {
+    return c.json(rpcError(req?.id, -32600, "Invalid JSON-RPC 2.0 request"), 400);
+  }
+
+  // Free MCP lifecycle & discovery methods
+  if (req.method === "initialize") {
+    return c.json(
+      rpcResult(req.id, {
+        protocolVersion: "2025-03-26",
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: {
+          name: c.env.SERVICE_NAME || "Agent Utils x402 API",
+          version: "1.6.0",
+        },
+      })
+    );
+  }
+
+  if (req.method === "notifications/initialized") {
+    return new Response(null, { status: 204 });
+  }
+
+  if (req.method === "ping") {
+    return c.json(rpcResult(req.id, {}));
+  }
+
+  if (req.method === "tools/list") {
+    return c.json(rpcResult(req.id, { tools: MCP_TOOLS }));
+  }
+
+  // Paid MCP tool execution
+  if (req.method === "tools/call") {
+    const params = req.params ?? {};
+    const toolName = typeof params.name === "string" ? params.name : "";
+    const args = (params.arguments ?? {}) as Record<string, unknown>;
+
+    const baseRouteCfg = TOOL_ROUTE_MAP[toolName];
+    if (!baseRouteCfg) {
+      return c.json(
+        rpcError(req.id, -32602, `Unknown MCP tool: "${toolName}"`),
+        400
+      );
+    }
+
+    const urlObj = new URL(c.req.url);
+    const resourceUrl = `${urlObj.origin}/mcp#${toolName}`;
+    const mcpRouteCfg: PaidRouteConfig = {
+      ...baseRouteCfg,
+      bazaar: {
+        ...baseRouteCfg.bazaar,
+        info: {
+          ...baseRouteCfg.bazaar.info,
+          input: {
+            type: "mcp",
+            toolName,
+            arguments: args,
+          },
+        },
+      },
+    };
+
+    const verified = await verifyIncomingPayment(c, resourceUrl, mcpRouteCfg);
+    if (!verified.ok) {
+      return verified.response;
+    }
+
+    let toolOutput: unknown;
+    try {
+      if (toolName === "fetch_markdown") {
+        if (typeof args.url !== "string") throw new Error("Missing required argument: url");
+        const maxChars = typeof args.maxChars === "number" ? args.maxChars : 50_000;
+        toolOutput = await fetchUrlAsMarkdown(args.url, maxChars);
+      } else if (toolName === "extract_page_meta") {
+        if (typeof args.url !== "string") throw new Error("Missing required argument: url");
+        const maxLinks = typeof args.maxLinks === "number" ? args.maxLinks : 50;
+        toolOutput = await fetchPageMeta(args.url, maxLinks);
+      } else if (toolName === "validate_data") {
+        const type = args.type;
+        if (type === "iban") {
+          toolOutput = validateIban(String(args.value ?? ""));
+        } else if (type === "ean") {
+          toolOutput = validateEan(String(args.value ?? ""));
+        } else if (type === "email") {
+          toolOutput = await validateEmail(String(args.value ?? ""), Boolean(args.checkMx));
+        } else if (type === "json_schema") {
+          toolOutput = validateJsonSchema(args.value, args.schema);
+        } else {
+          throw new Error(`Unsupported validation type: "${String(type)}"`);
+        }
+      } else if (toolName === "dns_lookup") {
+        if (typeof args.domain !== "string") throw new Error("Missing required argument: domain");
+        const types = Array.isArray(args.types)
+          ? args.types.map(String)
+          : undefined;
+        const checkEmailAuth =
+          args.checkEmailAuth === undefined ? true : Boolean(args.checkEmailAuth);
+        toolOutput = await dnsLookup(args.domain, types, checkEmailAuth);
+      } else if (toolName === "audit_mcp_package") {
+        if (typeof args.package !== "string") throw new Error("Missing required argument: package");
+        const version = typeof args.version === "string" ? args.version : undefined;
+        toolOutput = await auditMcpPackage(args.package, version);
+      } else if (toolName === "audit_web_security") {
+        if (typeof args.url !== "string") throw new Error("Missing required argument: url");
+        toolOutput = await auditWebSecurity(args.url);
+      } else if (toolName === "extract_structured_data") {
+        if (typeof args.url !== "string") throw new Error("Missing required argument: url");
+        toolOutput = await fetchAndExtractData(args.url);
+      } else if (toolName === "peek_base_onchain") {
+        const address = typeof args.address === "string" ? args.address : undefined;
+        const tx = typeof args.tx === "string" ? args.tx : undefined;
+        toolOutput = await peekBaseOnchain({ address, tx });
+      } else if (toolName === "check_token_safety") {
+        if (typeof args.address !== "string") throw new Error("Missing required argument: address");
+        const chain =
+          typeof args.chain === "string" || typeof args.chain === "number"
+            ? args.chain
+            : typeof args.chainId === "string" || typeof args.chainId === "number"
+              ? args.chainId
+              : undefined;
+        toolOutput = await analyzeTokenSafety({ address: args.address, chain });
+      } else if (toolName === "estimate_gas_quote") {
+        const chain = typeof args.chain === "string" ? args.chain : undefined;
+        const gasLimit =
+          typeof args.gasLimit === "number"
+            ? args.gasLimit
+            : typeof args.gasLimit === "string"
+              ? Number(args.gasLimit)
+              : undefined;
+        toolOutput = await estimateGasQuote({ chain, gasLimit });
+      } else if (toolName === "audit_github_repo") {
+        if (typeof args.repo !== "string") {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "repo"'), 400);
+        }
+        toolOutput = await auditGithubRepo({ repo: args.repo });
+      } else if (toolName === "lint_openapi_spec") {
+        const url = typeof args.url === "string" ? args.url : undefined;
+        const spec = args.spec;
+        if (!url && spec === undefined) {
+          return c.json(rpcError(req.id, -32602, 'Provide either "url" or "spec"'), 400);
+        }
+        toolOutput = await lintOpenApi({ url, spec });
+      } else if (toolName === "crawl_sitemap") {
+        if (typeof args.url !== "string") {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "url"'), 400);
+        }
+        const maxUrls =
+          typeof args.maxUrls === "number"
+            ? args.maxUrls
+            : typeof args.maxUrls === "string"
+              ? Number(args.maxUrls)
+              : undefined;
+        toolOutput = await crawlSitemap({ url: args.url, maxUrls });
+      } else if (toolName === "diff_pages") {
+        const before = typeof args.before === "string" ? args.before : undefined;
+        const after = typeof args.after === "string" ? args.after : undefined;
+        const urlA = typeof args.urlA === "string" ? args.urlA : undefined;
+        const urlB = typeof args.urlB === "string" ? args.urlB : undefined;
+        const maxDiffLines =
+          typeof args.maxDiffLines === "number" ? args.maxDiffLines : undefined;
+        const ignoreWhitespace =
+          typeof args.ignoreWhitespace === "boolean" ? args.ignoreWhitespace : undefined;
+        toolOutput = await diffPages({
+          before,
+          after,
+          urlA,
+          urlB,
+          maxDiffLines,
+          ignoreWhitespace,
+        });
+      } else if (toolName === "parse_rss_feed") {
+        if (typeof args.url !== "string") {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "url"'), 400);
+        }
+        const limit =
+          typeof args.limit === "number"
+            ? args.limit
+            : typeof args.limit === "string"
+              ? Number(args.limit)
+              : undefined;
+        toolOutput = await parseRssFeed({ url: args.url, limit });
+      } else if (toolName === "decode_base_tx") {
+        if (typeof args.txHash !== "string") {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "txHash"'), 400);
+        }
+        toolOutput = await decodeBaseTx({ txHash: args.txHash });
+      } else if (toolName === "resolve_ens_name") {
+        if (typeof args.query !== "string") {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "query"'), 400);
+        }
+        toolOutput = await resolveEnsName({ query: args.query });
+      } else if (toolName === "inspect_domain_intel") {
+        if (typeof args.domain !== "string") {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "domain"'), 400);
+        }
+        toolOutput = await inspectDomainIntel({ domain: args.domain });
+      } else if (toolName === "inspect_jwt") {
+        if (typeof args.token !== "string") {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "token"'), 400);
+        }
+        toolOutput = inspectJwt({ token: args.token });
+      } else if (toolName === "explain_cron") {
+        if (typeof args.expression !== "string") {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "expression"'), 400);
+        }
+        const count =
+          typeof args.count === "number"
+            ? args.count
+            : typeof args.count === "string"
+              ? Number(args.count)
+              : undefined;
+        const from = typeof args.from === "string" ? args.from : undefined;
+        toolOutput = explainCron({ expression: args.expression, count, from });
+      } else if (toolName === "check_base_balances") {
+        if (typeof args.address !== "string") {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "address"'), 400);
+        }
+        toolOutput = await checkBaseBalances({ address: args.address });
+      } else if (toolName === "probe_http_endpoint") {
+        if (typeof args.url !== "string") {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "url"'), 400);
+        }
+        const method = typeof args.method === "string" ? args.method : undefined;
+        toolOutput = await probeHttpEndpoint({ url: args.url, method });
+      } else if (toolName === "audit_email_auth") {
+        if (typeof args.domain !== "string") {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "domain"'), 400);
+        }
+        const selectors = Array.isArray(args.selectors)
+          ? args.selectors.filter((s): s is string => typeof s === "string")
+          : typeof args.selectors === "string"
+            ? args.selectors.split(",").map((s) => s.trim()).filter(Boolean)
+            : undefined;
+        toolOutput = await auditEmailAuth({ domain: args.domain, selectors });
+      } else if (toolName === "audit_ai_readiness") {
+        if (typeof args.url !== "string") {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "url"'), 400);
+        }
+        toolOutput = await auditAiReadiness({ url: args.url });
+      } else if (toolName === "audit_x402_endpoint") {
+        if (typeof args.url !== "string") {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "url"'), 400);
+        }
+        const method = typeof args.method === "string" ? args.method : undefined;
+        toolOutput = await auditX402Endpoint({ url: args.url, method });
+      } else if (toolName === "get_chain_tvl") {
+        const chain = typeof args.chain === "string" ? args.chain : undefined;
+        const limit =
+          typeof args.limit === "number"
+            ? args.limit
+            : typeof args.limit === "string" && args.limit.trim()
+              ? Number(args.limit)
+              : undefined;
+        const minTvlUsd =
+          typeof args.minTvlUsd === "number"
+            ? args.minTvlUsd
+            : typeof args.minTvlUsd === "string" && args.minTvlUsd.trim()
+              ? Number(args.minTvlUsd)
+              : undefined;
+        toolOutput = await getChainTvl({ chain, limit, minTvlUsd });
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Tool execution failed";
+      const code = err instanceof SsrfError ? -32602 : -32000;
+      return c.json(rpcError(req.id, code, msg), 400);
+    }
+
+    // Settle only after tool execution succeeds
+    const settlement = await settleWithFacilitator(
+      c.env.FACILITATOR_URL,
+      verified.payment.paymentPayload,
+      verified.payment.paymentRequirements
+    );
+
+    if (!settlement.success) {
+      const reqObj = buildPaymentRequired(
+        c.env,
+        resourceUrl,
+        mcpRouteCfg,
+        `Payment settlement failed: ${settlement.errorReason || "settlement error"}`
+      );
+      return create402Response(c, reqObj);
+    }
+
+    return new Response(
+      JSON.stringify(
+        rpcResult(req.id, {
+          content: [{ type: "text", text: JSON.stringify(toolOutput, null, 2) }],
+          structuredContent: toolOutput,
+          isError: false,
+        })
+      ),
+      {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "PAYMENT-RESPONSE": encodeBase64Json(settlement),
+          "Access-Control-Expose-Headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE",
+        },
+      }
+    );
+  }
+
+  return c.json(rpcError(req.id, -32601, `Method not found: "${req.method}"`), 404);
+}
