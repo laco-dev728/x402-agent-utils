@@ -29,9 +29,11 @@ const PAID_PATHS = [
   "/api/chain-tvl",
   "/api/tech-stack",
   "/api/contract-info",
+  "/api/dex-quote",
+  "/api/ssl-audit",
 ] as const;
 
-export const OPENAPI_VERSION = "1.7.0";
+export const OPENAPI_VERSION = "1.8.0";
 
 export function buildWellKnown(origin: string) {
   return { version: 1, resources: PAID_PATHS.map((p) => origin + p) };
@@ -463,6 +465,41 @@ export function buildOpenApi(origin: string) {
     },
     required: ["address", "network", "isContract", "bytecodeSize", "proxy", "tokenStandard", "verification", "summary"],
   };
+  const dexQuote = {
+    type: "object",
+    properties: {
+      query: { type: "string" },
+      lookupType: { type: "string", enum: ["token", "search"] },
+      chainFilter: { type: ["string", "null"] },
+      totalMatched: { type: "integer" },
+      returnedCount: { type: "integer" },
+      topPair: { type: ["object", "null"] },
+      pairs: { type: "array", items: { type: "object" } },
+      summary: { type: "string" },
+    },
+    required: ["query", "lookupType", "totalMatched", "returnedCount", "topPair", "pairs", "summary"],
+  };
+  const sslAudit = {
+    type: "object",
+    properties: {
+      domain: { type: "string" },
+      httpsReachable: { type: "boolean" },
+      httpsStatus: { type: ["integer", "null"] },
+      httpsError: { type: ["string", "null"] },
+      httpStatus: { type: ["integer", "null"] },
+      httpRedirectsToHttps: { type: "boolean" },
+      httpRedirectLocation: { type: ["string", "null"] },
+      hsts: { type: "object" },
+      securityHeaders: { type: "object" },
+      ctAvailable: { type: "boolean" },
+      certificate: { type: ["object", "null"] },
+      score: { type: "integer" },
+      grade: { type: "string" },
+      issues: { type: "array", items: { type: "string" } },
+      summary: { type: "string" },
+    },
+    required: ["domain", "httpsReachable", "httpRedirectsToHttps", "hsts", "ctAvailable", "score", "grade", "issues", "summary"],
+  };
 
   return {
     openapi: "3.1.0",
@@ -470,7 +507,7 @@ export function buildOpenApi(origin: string) {
       title: "Agent Utils x402 API",
       version: OPENAPI_VERSION,
       description:
-        "Pay-per-request utilities for AI agents (HTML to Markdown, page metadata, validation, DNS, npm/MCP security audit, web security audit, structured data extraction, Base on-chain peek, EVM token safety & rug-check, multi-chain EVM gas quote, GitHub repository audit, OpenAPI 3.x & x402 linter, robots.txt & sitemap crawler, page & text diff, RSS/Atom feed digest, Base tx decoder, ENS/Basenames resolver, domain intelligence & RDAP, JWT security inspector, cron expression explainer, Base portfolio balances, HTTP probe, email auth deliverability audit, website AI-readiness audit, x402 endpoint auditor, DeFi chain TVL rankings, website tech stack fingerprinting, Base smart contract & proxy ABI inspection). 28 live utilities paid in USDC on Base via x402 v2. MCP server at " +
+        "Pay-per-request utilities for AI agents (HTML to Markdown, page metadata, validation, DNS, npm/MCP security audit, web security audit, structured data extraction, Base on-chain peek, EVM token safety & rug-check, multi-chain EVM gas quote, GitHub repository audit, OpenAPI 3.x & x402 linter, robots.txt & sitemap crawler, page & text diff, RSS/Atom feed digest, Base tx decoder, ENS/Basenames resolver, domain intelligence & RDAP, JWT security inspector, cron expression explainer, Base portfolio balances, HTTP probe, email auth deliverability audit, website AI-readiness audit, x402 endpoint auditor, DeFi chain TVL rankings, website tech stack fingerprinting, Base smart contract & proxy ABI inspection, live multi-chain DEX quotes & liquidity, SSL/TLS & Certificate Transparency audits). 30 live utilities paid in USDC on Base via x402 v2. MCP server at " +
         origin +
         "/mcp",
     },
@@ -682,6 +719,24 @@ export function buildOpenApi(origin: string) {
         }),
         post: op("inspectBaseContractPost", "contractInfo", contractInfo, jsonBody({ type: "object", properties: { address: { type: "string" } }, required: ["address"] })),
       },
+      "/api/dex-quote": {
+        get: op("getDexQuote", "dexQuote", dexQuote, {
+          parameters: [
+            { name: "query", in: "query", required: true, description: "Token address (EVM 0x... or Solana mint) or ticker/name (e.g. BRETT, AERO, USDC)", schema: { type: "string" } },
+            { name: "chain", in: "query", required: false, description: "Optional chain filter (e.g. base, solana, ethereum, arbitrum)", schema: { type: "string" } },
+            { name: "limit", in: "query", required: false, description: "Max pairs to return (1-10, default 5)", schema: { type: "integer", minimum: 1, maximum: 10 } },
+          ],
+        }),
+        post: op("getDexQuotePost", "dexQuote", dexQuote, jsonBody({ type: "object", properties: { query: { type: "string" }, chain: { type: "string" }, limit: { type: "integer", minimum: 1, maximum: 10 } }, required: ["query"] })),
+      },
+      "/api/ssl-audit": {
+        get: op("auditSslTls", "sslAudit", sslAudit, {
+          parameters: [
+            { name: "domain", in: "query", required: true, description: "Public domain name or URL to audit", schema: { type: "string" } },
+          ],
+        }),
+        post: op("auditSslTlsPost", "sslAudit", sslAudit, jsonBody({ type: "object", properties: { domain: { type: "string" } }, required: ["domain"] })),
+      },
     },
   };
 }
@@ -716,12 +771,14 @@ export function buildLlmsTxt(origin: string, payTo?: string): string {
     { path: "/api/chain-tvl", methods: "GET, POST", key: "chainTvl", mcp: "get_chain_tvl" },
     { path: "/api/tech-stack", methods: "GET, POST", key: "techStack", mcp: "detect_tech_stack" },
     { path: "/api/contract-info", methods: "GET, POST", key: "contractInfo", mcp: "inspect_base_contract" },
+    { path: "/api/dex-quote", methods: "GET, POST", key: "dexQuote", mcp: "get_dex_quote" },
+    { path: "/api/ssl-audit", methods: "GET, POST", key: "sslAudit", mcp: "audit_ssl_tls" },
   ];
 
   const lines = [
     "# Agent Utils x402 API",
     "",
-    "> Pay-per-request micro-API and Streamable HTTP MCP server for AI agents. 28 live utilities paid per call in USDC on Base (eip155:8453) via x402 v2. Zero API keys, zero signup, instant EIP-3009 settlement.",
+    "> Pay-per-request micro-API and Streamable HTTP MCP server for AI agents. 30 live utilities paid per call in USDC on Base (eip155:8453) via x402 v2. Zero API keys, zero signup, instant EIP-3009 settlement.",
     "",
     "## Payment & Protocol",
     "- Protocol: x402 v2 (HTTP 402 + base64 PAYMENT-REQUIRED / PAYMENT-SIGNATURE / PAYMENT-RESPONSE headers)",
@@ -733,12 +790,12 @@ export function buildLlmsTxt(origin: string, payTo?: string): string {
     "",
     "## Discovery",
     `- [OpenAPI 3.1 Specification](${origin}/openapi.json): Full machine-readable schema with x-payment-info`,
-    `- [x402 Well-Known Manifest](${origin}/.well-known/x402): List of all 28 paid resource URLs`,
-    `- [A2A Agent Card](${origin}/.well-known/agent.json): Agent2Agent discovery card listing all 28 skills & x402 v2 payment metadata`,
+    `- [x402 Well-Known Manifest](${origin}/.well-known/x402): List of all 30 paid resource URLs`,
+    `- [A2A Agent Card](${origin}/.well-known/agent.json): Agent2Agent discovery card listing all 30 skills & x402 v2 payment metadata`,
     `- [Service Overview](${origin}/): JSON/HTML catalog of all endpoints`,
     `- [Healthcheck](${origin}/health): Free live status check`,
     "",
-    "## Paid Endpoints (28 Tools)",
+    "## Paid Endpoints (30 Tools)",
     ...endpoints.map((ep) => {
       const cfg = PAID_ROUTES[ep.key];
       return `- [${ep.path}](${origin}${ep.path}) (${ep.methods}, ${cfg.priceUsd} USDC, MCP: \`${ep.mcp}\`): ${cfg.description}`;
@@ -807,13 +864,15 @@ const CATALOG_TOOLS: Array<{ path: string; mcp: string; key: keyof typeof PAID_R
   { path: "/api/chain-tvl", mcp: "get_chain_tvl", key: "chainTvl", short: "Live DefiLlama blockchain TVL rankings, market share & chain lookup" },
   { path: "/api/tech-stack", mcp: "detect_tech_stack", key: "techStack", short: "Website tech stack, CDN, framework, CMS & analytics fingerprinter" },
   { path: "/api/contract-info", mcp: "inspect_base_contract", key: "contractInfo", short: "Base smart contract bytecode, EIP-1967 proxy, ERC-20/721 & Blockscout ABI inspector" },
+  { path: "/api/dex-quote", mcp: "get_dex_quote", key: "dexQuote", short: "Live multi-chain DEX price, USD liquidity, volume & txns quote via DexScreener" },
+  { path: "/api/ssl-audit", mcp: "audit_ssl_tls", key: "sslAudit", short: "SSL/TLS, HSTS, HTTP->HTTPS redirect & crt.sh Certificate Transparency audit" },
 ];
 
 export function buildAgentCard(origin: string, payTo?: string) {
   return {
     name: "Agent Utils x402 API & MCP",
     description:
-      "Pay-per-request micro-API and Streamable HTTP MCP server offering 28 live web, security, developer, and Base/DeFi utilities paid in USDC on Base (eip155:8453) via x402 v2. Zero API keys or signup required.",
+      "Pay-per-request micro-API and Streamable HTTP MCP server offering 30 live web, security, developer, and Base/DeFi utilities paid in USDC on Base (eip155:8453) via x402 v2. Zero API keys or signup required.",
     url: origin,
     version: OPENAPI_VERSION,
     protocolVersion: "0.2.0",
@@ -892,11 +951,11 @@ a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
 <body>
 <main>
 <h1>${service}</h1>
-<p class="sub">Pay-Per-Request Micro-API &amp; MCP Server (Base USDC via x402 v2) — 28 live utilities for AI agents &amp; developers.</p>
+<p class="sub">Pay-Per-Request Micro-API &amp; MCP Server (Base USDC via x402 v2) — 30 live utilities for AI agents &amp; developers.</p>
 <div class="badges">
 <span class="b live">&#9679; LIVE</span>
 <span class="b">0 API Keys Needed</span>
-<span class="b">28 Tools ($0.002–$0.015)</span>
+<span class="b">30 Tools ($0.002–$0.015)</span>
 <span class="b">Network: ${network}</span>
 <span class="b">Streamable HTTP MCP</span>
 </div>

@@ -41,6 +41,8 @@ import { auditX402Endpoint } from "./tools/x402Audit";
 import { getChainTvl } from "./tools/chainTvl";
 import { detectTechStack } from "./tools/techStack";
 import { inspectBaseContract } from "./tools/contractInfo";
+import { getDexQuote } from "./tools/dexQuote";
+import { auditSslTls } from "./tools/sslAudit";
 import { SsrfError } from "./ssrf";
 
 interface JsonRpcRequest {
@@ -443,6 +445,32 @@ const MCP_TOOLS = [
     },
     annotations: { priceUsd: PAID_ROUTES.contractInfo.priceUsd, x402Version: 2 },
   },
+  {
+    name: "get_dex_quote",
+    description: `${PAID_ROUTES.dexQuote.description} Price: ${PAID_ROUTES.dexQuote.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Token address (EVM 0x... or Solana mint) or ticker/name (e.g. BRETT, AERO, USDC)" },
+        chain: { type: "string", description: "Optional chain filter (e.g. base, solana, ethereum, arbitrum)" },
+        limit: { type: "integer", description: "Max pairs to return (1-10, default 5)", minimum: 1, maximum: 10 },
+      },
+      required: ["query"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.dexQuote.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "audit_ssl_tls",
+    description: `${PAID_ROUTES.sslAudit.description} Price: ${PAID_ROUTES.sslAudit.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        domain: { type: "string", description: "Public domain name or URL to audit (e.g. example.com)" },
+      },
+      required: ["domain"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.sslAudit.priceUsd, x402Version: 2 },
+  },
 ] as const;
 
 const TOOL_ROUTE_MAP: Record<string, PaidRouteConfig> = {
@@ -474,6 +502,8 @@ const TOOL_ROUTE_MAP: Record<string, PaidRouteConfig> = {
   get_chain_tvl: PAID_ROUTES.chainTvl,
   detect_tech_stack: PAID_ROUTES.techStack,
   inspect_base_contract: PAID_ROUTES.contractInfo,
+  get_dex_quote: PAID_ROUTES.dexQuote,
+  audit_ssl_tls: PAID_ROUTES.sslAudit,
 };
 
 function rpcResult(id: string | number | null | undefined, result: unknown) {
@@ -515,7 +545,7 @@ export async function handleMcpRequest(
         capabilities: { tools: { listChanged: false } },
         serverInfo: {
           name: c.env.SERVICE_NAME || "Agent Utils x402 API",
-          version: "1.7.0",
+          version: "1.8.0",
         },
       })
     );
@@ -774,6 +804,20 @@ export async function handleMcpRequest(
           return c.json(rpcError(req.id, -32602, 'Missing required argument "address"'), 400);
         }
         toolOutput = await inspectBaseContract({ address });
+      } else if (toolName === "get_dex_quote") {
+        const query = typeof args.query === "string" ? args.query : "";
+        if (!query.trim()) {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "query"'), 400);
+        }
+        const chain = typeof args.chain === "string" ? args.chain : undefined;
+        const limit = typeof args.limit === "number" ? args.limit : undefined;
+        toolOutput = await getDexQuote({ query, chain, limit });
+      } else if (toolName === "audit_ssl_tls") {
+        const domain = typeof args.domain === "string" ? args.domain : "";
+        if (!domain.trim()) {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "domain"'), 400);
+        }
+        toolOutput = await auditSslTls({ domain });
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Tool execution failed";

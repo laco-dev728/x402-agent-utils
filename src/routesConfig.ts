@@ -5,7 +5,9 @@ export const PAID_ROUTES: Record<
   | "x402Audit"
   | "chainTvl"
   | "techStack"
-  | "contractInfo",
+  | "contractInfo"
+  | "dexQuote"
+  | "sslAudit",
   PaidRouteConfig
 > = {
   md: {
@@ -2064,5 +2066,171 @@ export const PAID_ROUTES: Record<
       },
     },
   },
-};
 
+  dexQuote: {
+    priceUsd: "$0.005",
+    amountAtomic: "5000", // 0.005 USDC
+    description:
+      "Use when you need live multi-chain DEX price, USD liquidity, 24h volume, FDV/market cap, and buy/sell activity for any token address (Base, Ethereum, Arbitrum, Solana) or ticker/name via DexScreener.",
+    tags: ["dex", "price", "liquidity", "defi", "dexscreener", "base", "solana", "token", "agent-utils"],
+    bazaar: {
+      info: {
+        input: {
+          type: "http",
+          method: "GET",
+          queryParams: { query: "USDC", chain: "base", limit: "5" },
+        },
+        output: {
+          type: "json",
+          example: {
+            query: "USDC",
+            lookupType: "search",
+            chainFilter: "base",
+            totalMatched: 12,
+            returnedCount: 1,
+            topPair: {
+              chainId: "base",
+              dexId: "aerodrome",
+              pairAddress: "0x...",
+              baseToken: { address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", symbol: "USDC", name: "USD Coin" },
+              quoteToken: { symbol: "WETH" },
+              priceUsd: 1.0,
+              liquidityUsd: 42500000,
+              fdv: 3200000000,
+              marketCap: 3200000000,
+              volume24hUsd: 18500000,
+              priceChange: { m5: 0, h1: 0.01, h6: 0, h24: 0.02 },
+              txns24h: { buys: 4200, sells: 4100 },
+              url: "https://dexscreener.com/base/0x...",
+            },
+            pairs: [],
+            summary: "Top pair for USDC/WETH on base (aerodrome): price $1, liquidity $42,500,000 (12 matched).",
+          },
+        },
+      },
+      schema: {
+        $schema: "https://json-schema.org/draft/2020-12/schema",
+        type: "object",
+        properties: {
+          input: {
+            type: "object",
+            properties: {
+              type: { type: "string", const: "http" },
+              method: { type: "string", enum: ["GET", "POST"] },
+              queryParams: {
+                type: "object",
+                properties: {
+                  query: { type: "string", description: "Token address (EVM 0x... or Solana mint) or ticker/name" },
+                  chain: { type: "string", description: "Optional chain filter (e.g. base, solana, ethereum, arbitrum)" },
+                  limit: { type: "string", description: "Max pairs to return (1-10, default 5)" },
+                },
+                required: ["query"],
+              },
+              body: {
+                type: "object",
+                properties: {
+                  query: { type: "string" },
+                  chain: { type: "string" },
+                  limit: { type: "integer", minimum: 1, maximum: 10 },
+                },
+                required: ["query"],
+              },
+            },
+            required: ["type", "method"],
+          },
+          output: {
+            type: "object",
+            properties: {
+              type: { type: "string", const: "json" },
+            },
+          },
+        },
+        required: ["input"],
+      },
+    },
+  },
+
+  sslAudit: {
+    priceUsd: "$0.006",
+    amountAtomic: "6000", // 0.006 USDC
+    description:
+      "Use when you need to audit a public domain's SSL/TLS posture: live HTTPS reachability, HTTP-to-HTTPS redirect, HSTS (max-age, includeSubDomains, preload), CSP/X-Frame-Options, Certificate Transparency (crt.sh) leaf cert expiry/SANs/wildcard, and a 0-100 A-F grade.",
+    tags: ["ssl", "tls", "certificate", "hsts", "security", "ct-logs", "domain", "agent-utils"],
+    bazaar: {
+      info: {
+        input: {
+          type: "http",
+          method: "GET",
+          queryParams: { domain: "example.com" },
+        },
+        output: {
+          type: "json",
+          example: {
+            domain: "example.com",
+            httpsReachable: true,
+            httpsStatus: 200,
+            httpsError: null,
+            httpStatus: 301,
+            httpRedirectsToHttps: true,
+            httpRedirectLocation: "https://example.com/",
+            hsts: { present: true, maxAge: 31536000, includeSubDomains: true, preload: false, raw: "max-age=31536000; includeSubDomains" },
+            securityHeaders: { csp: true, xFrameOptions: "DENY" },
+            ctAvailable: true,
+            certificate: {
+              issuer: "C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+              commonName: "www.example.org",
+              notBefore: "2026-01-01T00:00:00",
+              notAfter: "2027-01-01T00:00:00",
+              daysUntilExpiry: 200,
+              isExpired: false,
+              isExpiringSoon: false,
+              isWildcard: false,
+              sanCount: 2,
+              sampleSans: ["example.com", "www.example.com"],
+              recentCertCount: 4,
+            },
+            score: 100,
+            grade: "A",
+            issues: [],
+            summary: "SSL/TLS audit for example.com: Grade A (100/100). HTTPS reachable (HTTP 200), HTTP->HTTPS redirect yes, HSTS enabled.",
+          },
+        },
+      },
+      schema: {
+        $schema: "https://json-schema.org/draft/2020-12/schema",
+        type: "object",
+        properties: {
+          input: {
+            type: "object",
+            properties: {
+              type: { type: "string", const: "http" },
+              method: { type: "string", enum: ["GET", "POST"] },
+              queryParams: {
+                type: "object",
+                properties: {
+                  domain: { type: "string", description: "Public domain name or URL to audit" },
+                },
+                required: ["domain"],
+              },
+              body: {
+                type: "object",
+                properties: {
+                  domain: { type: "string" },
+                },
+                required: ["domain"],
+              },
+            },
+            required: ["type", "method"],
+          },
+          output: {
+            type: "object",
+            properties: {
+              type: { type: "string", const: "json" },
+            },
+          },
+        },
+        required: ["input"],
+      },
+    },
+  },
+};

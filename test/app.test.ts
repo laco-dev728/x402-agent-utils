@@ -463,7 +463,7 @@ describe("Integration tests: Paid flows, DNS DoH & MCP with mocked fetch", () =>
     const listData = (await listRes.json()) as {
       result: { tools: { name: string; description: string }[] };
     };
-    expect(listData.result.tools).toHaveLength(28);
+    expect(listData.result.tools).toHaveLength(30);
     expect(listData.result.tools.every((t) => t.description.startsWith("Use when"))).toBe(true);
 
     // tools/call without payment -> 402
@@ -550,7 +550,7 @@ describe("discovery endpoints", () => {
   it("GET /.well-known/x402 lists the 26 paid resources", async () => {
     const res = await app.request("http://localhost/.well-known/x402", {}, TEST_ENV);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ version: 1, resources: ["/api/md","/api/page-meta","/api/validate","/api/dns","/api/mcp-audit","/api/web-security","/api/extract-data","/api/base-peek","/api/token-safety","/api/gas-quote","/api/github-audit","/api/openapi-lint","/api/sitemap-crawl","/api/page-diff","/api/rss-digest","/api/base-tx-decode","/api/ens-resolve","/api/domain-intel","/api/jwt-inspect","/api/cron-explain","/api/base-balances","/api/http-probe", "/api/email-auth", "/api/ai-readiness", "/api/x402-audit", "/api/chain-tvl", "/api/tech-stack", "/api/contract-info"].map((p) => "http://localhost" + p) });
+    expect(await res.json()).toEqual({ version: 1, resources: ["/api/md","/api/page-meta","/api/validate","/api/dns","/api/mcp-audit","/api/web-security","/api/extract-data","/api/base-peek","/api/token-safety","/api/gas-quote","/api/github-audit","/api/openapi-lint","/api/sitemap-crawl","/api/page-diff","/api/rss-digest","/api/base-tx-decode","/api/ens-resolve","/api/domain-intel","/api/jwt-inspect","/api/cron-explain","/api/base-balances","/api/http-probe", "/api/email-auth", "/api/ai-readiness", "/api/x402-audit", "/api/chain-tvl", "/api/tech-stack", "/api/contract-info", "/api/dex-quote", "/api/ssl-audit"].map((p) => "http://localhost" + p) });
   });
 });
 
@@ -1252,14 +1252,14 @@ describe("XMA-5: Discovery (/llms.txt, /robots.txt) and 4 new paid tools (14 tot
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
     expect(data.llmsTxt).toBe("/llms.txt");
-    expect(data.endpoints).toHaveLength(29); // 28 paid + /mcp
+    expect(data.endpoints).toHaveLength(31); // 30 paid + /mcp
   });
 
   it("GET /openapi.json lists 14 paths and scores Grade A on our own openapi-lint", async () => {
     const res = await app.request("http://localhost/openapi.json", {}, TEST_ENV);
     expect(res.status).toBe(200);
     const spec = (await res.json()) as any;
-    expect(Object.keys(spec.paths)).toHaveLength(28);
+    expect(Object.keys(spec.paths)).toHaveLength(30);
     const lint = lintOpenApiSpecObject(spec, "http://localhost/openapi.json");
     expect(lint.grade).toBe("A");
     expect(lint.score).toBeGreaterThanOrEqual(90);
@@ -1637,7 +1637,7 @@ describe("XMA-6: 6 new paid tools (20 total) & discovery v1.3.0", () => {
     ]);
 
     const wk = (await wkRes.json()) as any;
-    expect(wk.resources).toHaveLength(28);
+    expect(wk.resources).toHaveLength(30);
     for (const p of [
       "/api/rss-digest",
       "/api/base-tx-decode",
@@ -1650,11 +1650,11 @@ describe("XMA-6: 6 new paid tools (20 total) & discovery v1.3.0", () => {
     }
 
     const oa = (await oaRes.json()) as any;
-    expect(oa.info.version).toBe("1.7.0");
-    expect(Object.keys(oa.paths)).toHaveLength(28);
+    expect(oa.info.version).toBe("1.8.0");
+    expect(Object.keys(oa.paths)).toHaveLength(30);
 
     const llms = await llmsRes.text();
-    expect(llms).toContain("28 live utilities");
+    expect(llms).toContain("30 live utilities");
     expect(llms).toContain("/api/rss-digest");
     expect(llms).toContain("/api/base-tx-decode");
     expect(llms).toContain("/api/ens-resolve");
@@ -1663,7 +1663,7 @@ describe("XMA-6: 6 new paid tools (20 total) & discovery v1.3.0", () => {
     expect(llms).toContain("/api/cron-explain");
 
     const mcp = (await mcpRes.json()) as any;
-    expect(mcp.result.tools).toHaveLength(28);
+    expect(mcp.result.tools).toHaveLength(30);
   });
 
   it("All 6 new endpoints enforce HTTP 402 with PAYMENT-REQUIRED header", async () => {
@@ -2129,7 +2129,7 @@ describe("XMA-7: base-balances, http-probe, HTML landing page & sitemap.xml (22 
     expect(jsonOverride.status).toBe(200);
     expect(jsonOverride.headers.get("content-type")).toContain("application/json");
     const data = (await jsonOverride.json()) as any;
-    expect(data.endpoints).toHaveLength(29); // 28 paid + /mcp
+    expect(data.endpoints).toHaveLength(31); // 30 paid + /mcp
   });
 
   it("GET /sitemap.xml and /robots.txt expose discovery URLs", async () => {
@@ -2277,7 +2277,7 @@ describe("XMA-7: base-balances, http-probe, HTML landing page & sitemap.xml (22 
     );
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
-    expect(data.result.tools).toHaveLength(28);
+    expect(data.result.tools).toHaveLength(30);
     const names = data.result.tools.map((t: any) => t.name);
     expect(names).toContain("check_base_balances");
     expect(names).toContain("probe_http_endpoint");
@@ -2466,7 +2466,7 @@ describe("XMA-8: email-auth & ai-readiness (24 tools)", () => {
     );
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
-    expect(data.result.tools).toHaveLength(28);
+    expect(data.result.tools).toHaveLength(30);
     const names = data.result.tools.map((t: any) => t.name);
     expect(names).toContain("audit_email_auth");
     expect(names).toContain("audit_ai_readiness");
@@ -2535,7 +2535,7 @@ describe("A2A agent card, x402-audit & chain-tvl (26 tools, v1.6.0)", () => {
     expect(res.headers.get("content-type")).toContain("application/json");
     const card = (await res.json()) as any;
     expect(card.name).toBe("Agent Utils x402 API & MCP");
-    expect(card.version).toBe("1.7.0");
+    expect(card.version).toBe("1.8.0");
     expect(card.protocolVersion).toBe("0.2.0");
     expect(card.url).toBe("http://localhost");
     expect(card.capabilities).toEqual({
@@ -2549,7 +2549,7 @@ describe("A2A agent card, x402-audit & chain-tvl (26 tools, v1.6.0)", () => {
     expect(card.payment.version).toBe(2);
     expect(card.payment.network).toBe("eip155:8453");
     expect(card.payment.payTo).toBe(TEST_ENV.PAY_TO_ADDRESS);
-    expect(card.skills).toHaveLength(28);
+    expect(card.skills).toHaveLength(30);
     const ids = card.skills.map((s: any) => s.id);
     expect(ids).toContain("audit_x402_endpoint");
     expect(ids).toContain("get_chain_tvl");
@@ -2577,11 +2577,11 @@ describe("A2A agent card, x402-audit & chain-tvl (26 tools, v1.6.0)", () => {
 
     const rootJson = (await rootJsonRes.json()) as any;
     expect(rootJson.agentCard).toBe("/.well-known/agent.json");
-    expect(rootJson.endpoints).toHaveLength(29);
+    expect(rootJson.endpoints).toHaveLength(31);
 
     const rootHtml = await rootHtmlRes.text();
     expect(rootHtml).toContain("/.well-known/agent.json");
-    expect(rootHtml).toContain("28 Tools");
+    expect(rootHtml).toContain("30 Tools");
 
     const llms = await llmsRes.text();
     expect(llms).toContain("/.well-known/agent.json");
@@ -2595,14 +2595,14 @@ describe("A2A agent card, x402-audit & chain-tvl (26 tools, v1.6.0)", () => {
     expect(sitemap).toContain("/.well-known/agent.json");
 
     const oa = (await oaRes.json()) as any;
-    expect(oa.info.version).toBe("1.7.0");
-    expect(Object.keys(oa.paths)).toHaveLength(28);
+    expect(oa.info.version).toBe("1.8.0");
+    expect(Object.keys(oa.paths)).toHaveLength(30);
 
     const wk = (await wkRes.json()) as any;
-    expect(wk.resources).toHaveLength(28);
+    expect(wk.resources).toHaveLength(30);
 
     const init = (await initRes.json()) as any;
-    expect(init.result.serverInfo.version).toBe("1.7.0");
+    expect(init.result.serverInfo.version).toBe("1.8.0");
   });
 
   it("GET /api/x402-audit returns 402 without payment ($0.012 / 12000)", async () => {
@@ -2751,8 +2751,8 @@ describe("v1.7.0: tech-stack & contract-info (28 tools)", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
     expect(body.status).toBe("ok");
-    expect(body.version).toBe("1.7.0");
-    expect(body.endpoints).toHaveLength(29);
+    expect(body.version).toBe("1.8.0");
+    expect(body.endpoints).toHaveLength(31);
     expect(body.endpoints).toContain("/api/tech-stack");
     expect(body.endpoints).toContain("/api/contract-info");
   });
@@ -2973,8 +2973,282 @@ describe("v1.7.0: tech-stack & contract-info (28 tools)", () => {
     expect(mcpRes.status).toBe(200);
     const mcpJson = (await mcpRes.json()) as any;
     const names = mcpJson.result.tools.map((tool: any) => tool.name);
-    expect(names).toHaveLength(28);
+    expect(names).toHaveLength(30);
     expect(names).toContain("detect_tech_stack");
     expect(names).toContain("inspect_base_contract");
+  });
+});
+
+describe("v1.8.0: dex-quote & ssl-audit (30 tools)", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    vi.restoreAllMocks();
+  });
+
+  it("returns HTTP 402 with exact USDC atomic prices for /api/dex-quote and /api/ssl-audit", async () => {
+    const dexRes = await app.request("http://localhost/api/dex-quote?query=USDC", {}, TEST_ENV);
+    expect(dexRes.status).toBe(402);
+    const dexReq = JSON.parse(atob(dexRes.headers.get("PAYMENT-REQUIRED") || ""));
+    expect(dexReq.accepts[0].amount).toBe("5000");
+
+    const sslRes = await app.request("http://localhost/api/ssl-audit?domain=example.com", {}, TEST_ENV);
+    expect(sslRes.status).toBe(402);
+    const sslReq = JSON.parse(atob(sslRes.headers.get("PAYMENT-REQUIRED") || ""));
+    expect(sslReq.accepts[0].amount).toBe("6000");
+  });
+
+  it("GET /api/dex-quote searches, filters by chain, sorts by liquidity, and validates limit", async () => {
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/verify")) return new Response(JSON.stringify({ isValid: true, payer: "0xabc" }));
+      if (url.includes("/settle")) return new Response(JSON.stringify({ success: true, transaction: "0xtx_dex1" }));
+      if (url.startsWith("https://api.dexscreener.com/latest/dex/search?q=BRETT")) {
+        return new Response(
+          JSON.stringify({
+            pairs: [
+              {
+                chainId: "ethereum",
+                dexId: "uniswap",
+                pairAddress: "0xethpair",
+                baseToken: { address: "0x1", symbol: "BRETT", name: "Brett" },
+                quoteToken: { symbol: "WETH" },
+                priceUsd: "0.05",
+                liquidity: { usd: 500000 },
+                fdv: 50000000,
+                marketCap: 50000000,
+                volume: { h24: 100000 },
+                priceChange: { m5: 0.1, h1: 1.2, h6: 2.3, h24: 5.4 },
+                txns: { h24: { buys: 100, sells: 80 } },
+                url: "https://dexscreener.com/ethereum/0xethpair",
+              },
+              {
+                chainId: "base",
+                dexId: "uniswap",
+                pairAddress: "0xbaselow",
+                baseToken: { address: "0x532f", symbol: "BRETT", name: "Brett" },
+                quoteToken: { symbol: "WETH" },
+                priceUsd: "0.051",
+                liquidity: { usd: 200000 },
+                volume: { h24: 90000 },
+              },
+              {
+                chainId: "base",
+                dexId: "aerodrome",
+                pairAddress: "0xbasehigh",
+                baseToken: { address: "0x532f", symbol: "BRETT", name: "Brett" },
+                quoteToken: { symbol: "WETH" },
+                priceUsd: "0.052",
+                liquidity: { usd: 9500000 },
+                fdv: 520000000,
+                marketCap: 520000000,
+                volume: { h24: 4200000 },
+                priceChange: { m5: 0.2, h1: 1.5, h6: 3.0, h24: 8.1 },
+                txns24h: undefined,
+                txns: { h24: { buys: 1500, sells: 1200 } },
+                url: "https://dexscreener.com/base/0xbasehigh",
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    }) as typeof fetch;
+
+    const res = await app.request(
+      "http://localhost/api/dex-quote?query=BRETT&chain=base&limit=1",
+      { headers: { "PAYMENT-SIGNATURE": makeFakePaymentSignature("5000") } },
+      TEST_ENV
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as any;
+    expect(body.lookupType).toBe("search");
+    expect(body.chainFilter).toBe("base");
+    expect(body.totalMatched).toBe(2);
+    expect(body.returnedCount).toBe(1);
+    expect(body.topPair.pairAddress).toBe("0xbasehigh");
+    expect(body.topPair.liquidityUsd).toBe(9500000);
+    expect(body.topPair.txns24h).toEqual({ buys: 1500, sells: 1200 });
+
+    const badLimit = await app.request(
+      "http://localhost/api/dex-quote?query=BRETT&limit=99",
+      { headers: { "PAYMENT-SIGNATURE": makeFakePaymentSignature("5000") } },
+      TEST_ENV
+    );
+    expect(badLimit.status).toBe(400);
+  });
+
+  it("POST /api/dex-quote uses /tokens/ endpoint for EVM addresses", async () => {
+    const usdcBase = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/verify")) return new Response(JSON.stringify({ isValid: true, payer: "0xabc" }));
+      if (url.includes("/settle")) return new Response(JSON.stringify({ success: true, transaction: "0xtx_dex2" }));
+      if (url === `https://api.dexscreener.com/latest/dex/tokens/${usdcBase}`) {
+        return new Response(
+          JSON.stringify({
+            pairs: [
+              {
+                chainId: "base",
+                dexId: "aerodrome",
+                pairAddress: "0xusdcweth",
+                baseToken: { address: usdcBase, symbol: "USDC", name: "USD Coin" },
+                quoteToken: { symbol: "WETH" },
+                priceUsd: "1.0001",
+                liquidity: { usd: 45000000 },
+                volume: { h24: 20000000 },
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    }) as typeof fetch;
+
+    const res = await app.request(
+      "http://localhost/api/dex-quote",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "PAYMENT-SIGNATURE": makeFakePaymentSignature("5000"),
+        },
+        body: JSON.stringify({ query: usdcBase }),
+      },
+      TEST_ENV
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as any;
+    expect(body.lookupType).toBe("token");
+    expect(body.topPair.baseToken.symbol).toBe("USDC");
+  });
+
+  it("GET /api/ssl-audit returns Grade A with HSTS + redirect + crt.sh cert, blocks SSRF/IPs", async () => {
+    const futureDate = new Date(Date.now() + 120 * 86_400_000).toISOString();
+    const pastDate = new Date(Date.now() - 30 * 86_400_000).toISOString();
+
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/verify")) return new Response(JSON.stringify({ isValid: true, payer: "0xabc" }));
+      if (url.includes("/settle")) return new Response(JSON.stringify({ success: true, transaction: "0xtx_ssl1" }));
+      if (url === "https://example.com/") {
+        return new Response(null, {
+          status: 200,
+          headers: {
+            "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+            "content-security-policy": "default-src 'self'",
+            "x-frame-options": "DENY",
+          },
+        });
+      }
+      if (url === "http://example.com/") {
+        return new Response(null, {
+          status: 301,
+          headers: { location: "https://example.com/" },
+        });
+      }
+      if (url.startsWith("https://crt.sh/?q=example.com&output=json")) {
+        return new Response(
+          JSON.stringify([
+            {
+              id: 1,
+              serial_number: "abc123",
+              issuer_name: "C=US, O=DigiCert Inc, CN=DigiCert Global G2",
+              common_name: "example.com",
+              name_value: "example.com\nwww.example.com",
+              not_before: pastDate,
+              not_after: futureDate,
+            },
+          ]),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    }) as typeof fetch;
+
+    const res = await app.request(
+      "http://localhost/api/ssl-audit?domain=https://example.com/path",
+      { headers: { "PAYMENT-SIGNATURE": makeFakePaymentSignature("6000") } },
+      TEST_ENV
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as any;
+    expect(body.domain).toBe("example.com");
+    expect(body.httpsReachable).toBe(true);
+    expect(body.httpRedirectsToHttps).toBe(true);
+    expect(body.hsts.present).toBe(true);
+    expect(body.hsts.preload).toBe(true);
+    expect(body.ctAvailable).toBe(true);
+    expect(body.certificate.isExpired).toBe(false);
+    expect(body.certificate.sanCount).toBe(2);
+    expect(body.score).toBe(100);
+    expect(body.grade).toBe("A");
+    expect(body.issues).toEqual([]);
+
+    // SSRF / IP rejection
+    for (const bad of ["localhost", "127.0.0.1", "1.1.1.1", "169.254.169.254"]) {
+      const badRes = await app.request(
+        `http://localhost/api/ssl-audit?domain=${encodeURIComponent(bad)}`,
+        { headers: { "PAYMENT-SIGNATURE": makeFakePaymentSignature("6000") } },
+        TEST_ENV
+      );
+      expect(badRes.status).toBe(400);
+    }
+  });
+
+  it("POST /api/ssl-audit degrades gracefully when crt.sh returns 503 and MCP lists all 30 tools", async () => {
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/verify")) return new Response(JSON.stringify({ isValid: true, payer: "0xabc" }));
+      if (url.includes("/settle")) return new Response(JSON.stringify({ success: true, transaction: "0xtx_ssl2" }));
+      if (url === "https://slowct.example/") {
+        return new Response(null, { status: 200 });
+      }
+      if (url === "http://slowct.example/") {
+        return new Response(null, { status: 200 });
+      }
+      if (url.startsWith("https://crt.sh/")) {
+        return new Response("Service Unavailable", { status: 503 });
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    }) as typeof fetch;
+
+    const res = await app.request(
+      "http://localhost/api/ssl-audit",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "PAYMENT-SIGNATURE": makeFakePaymentSignature("6000"),
+        },
+        body: JSON.stringify({ domain: "slowct.example" }),
+      },
+      TEST_ENV
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as any;
+    expect(body.httpsReachable).toBe(true);
+    expect(body.ctAvailable).toBe(false);
+    expect(body.certificate).toBeNull();
+    expect(body.grade).toBe("C");
+
+    const mcpRes = await app.request(
+      "http://localhost/mcp",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 30, method: "tools/list" }),
+      },
+      TEST_ENV
+    );
+    expect(mcpRes.status).toBe(200);
+    const mcpJson = (await mcpRes.json()) as any;
+    const names = mcpJson.result.tools.map((t: any) => t.name);
+    expect(names).toHaveLength(30);
+    expect(names).toContain("get_dex_quote");
+    expect(names).toContain("audit_ssl_tls");
   });
 });

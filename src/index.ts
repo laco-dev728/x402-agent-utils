@@ -47,6 +47,8 @@ import { auditX402Endpoint, X402AuditInputError } from "./tools/x402Audit";
 import { getChainTvl, ChainTvlInputError } from "./tools/chainTvl";
 import { detectTechStack, TechStackInputError } from "./tools/techStack";
 import { inspectBaseContract, ContractInfoInputError } from "./tools/contractInfo";
+import { getDexQuote, DexQuoteInputError } from "./tools/dexQuote";
+import { auditSslTls, SslAuditInputError } from "./tools/sslAudit";
 import { handleMcpRequest } from "./mcp";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -247,10 +249,22 @@ function getOverview(env: Env) {
         description: PAID_ROUTES.contractInfo.description,
       },
       {
+        path: "/api/dex-quote",
+        methods: ["GET", "POST"],
+        price: PAID_ROUTES.dexQuote.priceUsd,
+        description: PAID_ROUTES.dexQuote.description,
+      },
+      {
+        path: "/api/ssl-audit",
+        methods: ["GET", "POST"],
+        price: PAID_ROUTES.sslAudit.priceUsd,
+        description: PAID_ROUTES.sslAudit.description,
+      },
+      {
         path: "/mcp",
         methods: ["POST"],
         price: "tools/list free; tools/call $0.002-$0.015",
-        description: "Streamable HTTP MCP server (JSON-RPC 2.0) exposing all 28 tools.",
+        description: "Streamable HTTP MCP server (JSON-RPC 2.0) exposing all 30 tools.",
       },
     ],
     usage: {
@@ -329,6 +343,8 @@ app.get("/health", (c) => {
       "/api/chain-tvl",
       "/api/tech-stack",
       "/api/contract-info",
+      "/api/dex-quote",
+      "/api/ssl-audit",
       "/mcp",
     ],
   });
@@ -1129,6 +1145,63 @@ app.on(["GET", "POST"], "/api/contract-info", async (c) => {
       return c.json({ error: err.message }, 400);
     }
     return c.json({ error: err instanceof Error ? err.message : "Contract inspection failed" }, 502);
+  }
+});
+
+// --- Paid Endpoint 29: Multi-Chain DEX Price & Liquidity Quote ($0.005) ---
+app.use("/api/dex-quote", x402Middleware(PAID_ROUTES.dexQuote));
+
+app.on(["GET", "POST"], "/api/dex-quote", async (c) => {
+  try {
+    let query = c.req.query("query") || "";
+    let chain = c.req.query("chain") || undefined;
+    let limitRaw: unknown = c.req.query("limit");
+
+    if (c.req.method === "POST") {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      if (typeof body.query === "string") query = body.query;
+      if (typeof body.chain === "string") chain = body.chain;
+      if (body.limit !== undefined) limitRaw = body.limit;
+    }
+
+    if (!query.trim()) {
+      return c.json({ error: 'Missing required parameter "query"' }, 400);
+    }
+    const limit =
+      limitRaw !== undefined && limitRaw !== null && String(limitRaw).trim() !== ""
+        ? Number(limitRaw)
+        : undefined;
+
+    const result = await getDexQuote({ query, chain, limit });
+    return c.json(result);
+  } catch (err) {
+    if (err instanceof DexQuoteInputError) {
+      return c.json({ error: err.message }, 400);
+    }
+    return c.json({ error: err instanceof Error ? err.message : "DEX quote lookup failed" }, 502);
+  }
+});
+
+// --- Paid Endpoint 30: SSL/TLS & Certificate Transparency Audit ($0.006) ---
+app.use("/api/ssl-audit", x402Middleware(PAID_ROUTES.sslAudit));
+
+app.on(["GET", "POST"], "/api/ssl-audit", async (c) => {
+  try {
+    let domain = c.req.query("domain") || "";
+    if (c.req.method === "POST") {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      if (typeof body.domain === "string") domain = body.domain;
+    }
+    if (!domain.trim()) {
+      return c.json({ error: 'Missing required parameter "domain"' }, 400);
+    }
+    const result = await auditSslTls({ domain });
+    return c.json(result);
+  } catch (err) {
+    if (err instanceof SsrfError || err instanceof SslAuditInputError) {
+      return c.json({ error: err.message }, 400);
+    }
+    return c.json({ error: err instanceof Error ? err.message : "SSL/TLS audit failed" }, 502);
   }
 });
 

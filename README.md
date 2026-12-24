@@ -1,6 +1,8 @@
 # Agent Utils x402 API & MCP Server
 
-28 pay-per-request utilities for AI agents — exposed as both **REST API (x402 v2)** and **Streamable HTTP MCP Server** on Cloudflare Workers, settled per request in **USDC on Base** (`eip155:8453`). Zero API keys, zero subscriptions, zero sign-up.
+[![x402-agent-utils MCP server](https://glama.ai/mcp/servers/laco-dev728/x402-agent-utils/badges/score.svg)](https://glama.ai/mcp/servers/laco-dev728/x402-agent-utils)
+
+30 pay-per-request utilities for AI agents — exposed as both **REST API (x402 v2)** and **Streamable HTTP MCP Server** on Cloudflare Workers, settled per request in **USDC on Base** (`eip155:8453`). Zero API keys, zero subscriptions, zero sign-up.
 
 - **Live API & Docs:** https://x402-agent-utils.steeling.workers.dev
 - **Remote MCP Endpoint (Streamable HTTP):** `https://x402-agent-utils.steeling.workers.dev/mcp`
@@ -25,11 +27,14 @@
 
 ### Glama MCP Directory
 
-You can browse all 28 tools, check the server's quality score, and test the server online using [MCP Inspector](https://glama.ai/mcp/inspector) via the [Glama MCP Server Directory](https://glama.ai/mcp/servers).
+Browse all 30 tools, inspect the quality score, or connect directly via Glama:
 
-## Available Tools (28)
+- **Glama Server Listing:** [laco-dev728/x402-agent-utils](https://glama.ai/mcp/servers/laco-dev728/x402-agent-utils)
+- **Glama Hosted MCP Connector:** [Agent Utils x402 MCP](https://glama.ai/mcp/connectors/dev.workers.steeling.x402-agent-utils/agent-utils-x402-mcp)
 
-All 28 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unpaid requests return standard **HTTP 402 Payment Required** with x402 v2 `PAYMENT-REQUIRED` headers.
+## Available Tools (30)
+
+All 30 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unpaid requests return standard **HTTP 402 Payment Required** with x402 v2 `PAYMENT-REQUIRED` headers.
 
 | Endpoint | Price (Base USDC) | Description |
 | --- | --- | --- |
@@ -61,6 +66,8 @@ All 28 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unp
 | `/api/chain-tvl` | $0.005 | Live DeFi Total Value Locked (TVL) rankings and market share across blockchains (Ethereum, Base, Solana, Arbitrum, BSC, etc.) from DefiLlama, with optional chain lookup, minTvlUsd filter, and top-N leaderboard |
 | `/api/tech-stack` | $0.008 | Fingerprint a public website's technology stack from HTTP headers and HTML: CDN/hosting (Cloudflare, Vercel, Netlify, Fastly, AWS CloudFront), frontend frameworks (Next.js, Nuxt, Astro, React, Vue, Tailwind), CMS/e-commerce (WordPress, Shopify, Webflow, Stripe), and analytics/tag managers |
 | `/api/contract-info` | $0.008 | Inspect any Base mainnet (eip155:8453) smart contract or EOA address: bytecode size & hash, EIP-1967/EIP-1167 upgradeable proxy & implementation slots, ERC-20/ERC-721/ERC-1155 token standard & supply metadata, plus Blockscout verification status and top read/write ABI functions |
+| `/api/dex-quote` | $0.005 | Live multi-chain DEX price, USD liquidity, 24h volume, FDV/market cap, and buy/sell activity for any token address (Base, Ethereum, Arbitrum, Solana) or ticker/name via DexScreener |
+| `/api/ssl-audit` | $0.006 | Audit a public domain's SSL/TLS posture: live HTTPS reachability, HTTP-to-HTTPS redirect, HSTS (max-age, includeSubDomains, preload), CSP/X-Frame-Options, Certificate Transparency (crt.sh) leaf cert expiry/SANs/wildcard, and a 0-100 A-F grade |
 
 ## Free Discovery Endpoints
 
