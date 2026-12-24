@@ -1,4 +1,4 @@
-import { buildAgentCard, buildLandingHtml, buildLlmsTxt, buildOpenApi, buildRobotsTxt, buildSitemapXml, buildWellKnown } from "./discovery";
+import { buildAgentCard, buildLandingHtml, buildLlmsTxt, buildOpenApi, buildRobotsTxt, buildSitemapXml, buildWellKnown, OPENAPI_VERSION } from "./discovery";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { Env } from "./types";
@@ -45,6 +45,8 @@ import { auditEmailAuth, EmailAuthInputError } from "./tools/emailAuth";
 import { auditAiReadiness, AiReadinessInputError } from "./tools/aiReadiness";
 import { auditX402Endpoint, X402AuditInputError } from "./tools/x402Audit";
 import { getChainTvl, ChainTvlInputError } from "./tools/chainTvl";
+import { detectTechStack, TechStackInputError } from "./tools/techStack";
+import { inspectBaseContract, ContractInfoInputError } from "./tools/contractInfo";
 import { handleMcpRequest } from "./mcp";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -233,10 +235,22 @@ function getOverview(env: Env) {
         description: PAID_ROUTES.chainTvl.description,
       },
       {
+        path: "/api/tech-stack",
+        methods: ["GET", "POST"],
+        price: PAID_ROUTES.techStack.priceUsd,
+        description: PAID_ROUTES.techStack.description,
+      },
+      {
+        path: "/api/contract-info",
+        methods: ["GET", "POST"],
+        price: PAID_ROUTES.contractInfo.priceUsd,
+        description: PAID_ROUTES.contractInfo.description,
+      },
+      {
         path: "/mcp",
         methods: ["POST"],
         price: "tools/list free; tools/call $0.002-$0.015",
-        description: "Streamable HTTP MCP server (JSON-RPC 2.0) exposing all 26 tools.",
+        description: "Streamable HTTP MCP server (JSON-RPC 2.0) exposing all 28 tools.",
       },
     ],
     usage: {
@@ -283,6 +297,7 @@ app.get("/", (c) => {
 app.get("/health", (c) => {
   return c.json({
     status: "ok",
+    version: OPENAPI_VERSION,
     network: c.env.NETWORK || "eip155:8453",
     facilitator: c.env.FACILITATOR_URL,
     endpoints: [
@@ -312,6 +327,8 @@ app.get("/health", (c) => {
       "/api/ai-readiness",
       "/api/x402-audit",
       "/api/chain-tvl",
+      "/api/tech-stack",
+      "/api/contract-info",
       "/mcp",
     ],
   });
@@ -1066,6 +1083,52 @@ app.on(["GET", "POST"], "/api/chain-tvl", async (c) => {
       return c.json({ error: err.message }, 400);
     }
     return c.json({ error: err instanceof Error ? err.message : "Chain TVL lookup failed" }, 502);
+  }
+});
+
+// --- Paid Endpoint 27: Website Tech Stack & Headers Fingerprinter ($0.008) ---
+app.use("/api/tech-stack", x402Middleware(PAID_ROUTES.techStack));
+
+app.on(["GET", "POST"], "/api/tech-stack", async (c) => {
+  try {
+    let url = c.req.query("url") || "";
+    if (c.req.method === "POST") {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      if (typeof body.url === "string") url = body.url;
+    }
+    if (!url.trim()) {
+      return c.json({ error: 'Missing required parameter "url"' }, 400);
+    }
+    const result = await detectTechStack({ url });
+    return c.json(result);
+  } catch (err) {
+    if (err instanceof SsrfError || err instanceof TechStackInputError) {
+      return c.json({ error: err.message }, 400);
+    }
+    return c.json({ error: err instanceof Error ? err.message : "Tech stack detection failed" }, 502);
+  }
+});
+
+// --- Paid Endpoint 28: Base Smart Contract & Proxy ABI Inspector ($0.008) ---
+app.use("/api/contract-info", x402Middleware(PAID_ROUTES.contractInfo));
+
+app.on(["GET", "POST"], "/api/contract-info", async (c) => {
+  try {
+    let address = c.req.query("address") || "";
+    if (c.req.method === "POST") {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      if (typeof body.address === "string") address = body.address;
+    }
+    if (!address.trim()) {
+      return c.json({ error: 'Missing required parameter "address"' }, 400);
+    }
+    const result = await inspectBaseContract({ address });
+    return c.json(result);
+  } catch (err) {
+    if (err instanceof ContractInfoInputError) {
+      return c.json({ error: err.message }, 400);
+    }
+    return c.json({ error: err instanceof Error ? err.message : "Contract inspection failed" }, 502);
   }
 });
 

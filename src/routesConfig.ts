@@ -3,7 +3,9 @@ import type { PaidRouteConfig } from "./types";
 export const PAID_ROUTES: Record<
   "md" | "pageMeta" | "validate" | "dns" | "mcpAudit" | "webSecurity" | "extractData" | "basePeek" | "tokenSafety" | "gasQuote" | "githubAudit" | "openapiLint" | "sitemapCrawl" | "pageDiff" | "rssDigest" | "baseTxDecode" | "ensResolve" | "domainIntel" | "jwtInspect" | "cronExplain" | "baseBalances" | "httpProbe" | "emailAuth" | "aiReadiness"
   | "x402Audit"
-  | "chainTvl",
+  | "chainTvl"
+  | "techStack"
+  | "contractInfo",
   PaidRouteConfig
 > = {
   md: {
@@ -1930,4 +1932,137 @@ export const PAID_ROUTES: Record<
       },
     },
   },
+
+  techStack: {
+    priceUsd: "$0.008",
+    amountAtomic: "8000", // 0.008 USDC
+    description:
+      "Use when you need to fingerprint a public website's technology stack from HTTP headers and HTML: CDN/hosting (Cloudflare, Vercel, Netlify, Fastly, AWS CloudFront), frontend frameworks (Next.js, Nuxt, Astro, React, Vue, Tailwind), CMS/ecommerce (WordPress, Shopify, Webflow, Stripe), and analytics/tag managers (GA4, GTM, PostHog, Plausible).",
+    tags: ["tech-stack", "fingerprint", "wappalyzer", "headers", "cdn", "framework", "web", "agent-utils"],
+    bazaar: {
+      info: {
+        input: {
+          type: "http",
+          method: "GET",
+          queryParams: { url: "https://example.com" },
+        },
+        output: {
+          type: "json",
+          example: {
+            url: "https://example.com/",
+            finalUrl: "https://example.com/",
+            status: 200,
+            categories: {
+              cdn: ["Cloudflare"],
+              framework: ["Next.js", "Tailwind CSS"],
+              cms: [],
+              ecommerce: [],
+              analytics: ["Plausible Analytics"],
+              hosting: ["Vercel"],
+              other: [],
+            },
+            technologies: [
+              { name: "Cloudflare", category: "cdn", confidence: "high", evidence: "Header cf-ray" },
+              { name: "Next.js", category: "framework", confidence: "high", evidence: "Asset path /_next/static/" },
+            ],
+            headers: { server: "cloudflare", poweredBy: "Next.js", via: null, cacheControl: "public, max-age=0" },
+            summary: "Detected 2 technologies on example.com: Cloudflare, Next.js.",
+          },
+        },
+      },
+      schema: {
+        $schema: "https://json-schema.org/draft/2020-12/schema",
+        type: "object",
+        properties: {
+          input: {
+            type: "object",
+            properties: {
+              type: { type: "string", const: "http" },
+              method: { type: "string", enum: ["GET", "POST"] },
+              queryParams: {
+                type: "object",
+                properties: { url: { type: "string", format: "uri" } },
+                required: ["url"],
+              },
+              body: {
+                type: "object",
+                properties: { url: { type: "string", format: "uri" } },
+                required: ["url"],
+              },
+            },
+            required: ["type", "method"],
+          },
+          output: {
+            type: "object",
+            properties: { type: { type: "string", const: "json" }, example: { type: "object" } },
+            required: ["type"],
+          },
+        },
+        required: ["input"],
+      },
+    },
+  },
+
+  contractInfo: {
+    priceUsd: "$0.008",
+    amountAtomic: "8000", // 0.008 USDC
+    description:
+      "Use when you need to inspect any Base mainnet (eip155:8453) smart contract or EOA address: bytecode size & hash, EIP-1967/EIP-1167 upgradeable proxy & implementation slots, ERC-20/ERC-721/ERC-1155 token standard & supply metadata, plus Blockscout verification status and top read/write ABI functions.",
+    tags: ["base", "evm", "smart-contract", "abi", "proxy", "erc20", "erc721", "onchain", "agent-utils"],
+    bazaar: {
+      info: {
+        input: {
+          type: "http",
+          method: "GET",
+          queryParams: { address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" },
+        },
+        output: {
+          type: "json",
+          example: {
+            address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            network: "base",
+            chainId: 8453,
+            isContract: true,
+            bytecodeSize: 1024,
+            proxy: { isProxy: true, proxyType: "eip1967", implementation: "0x2ce6311ddae708829bc0784c967b7d87d19fd78b", admin: null },
+            tokenStandard: "ERC-20",
+            erc20: { name: "USD Coin", symbol: "USDC", decimals: 6, totalSupplyRaw: "3500000000000000", totalSupplyFormatted: "3500000000" },
+            verification: { source: "blockscout", available: true, isVerified: true, contractName: "FiatTokenProxy", abiFunctionCount: 12, readFunctions: ["implementation", "admin"], writeFunctions: ["upgradeTo"] },
+            summary: "FiatTokenProxy (ERC-20) on Base | 1024 bytes | proxy (eip1967 -> 0x2ce6311ddae708829bc0784c967b7d87d19fd78b) | verified on Blockscout (12 ABI functions)",
+          },
+        },
+      },
+      schema: {
+        $schema: "https://json-schema.org/draft/2020-12/schema",
+        type: "object",
+        properties: {
+          input: {
+            type: "object",
+            properties: {
+              type: { type: "string", const: "http" },
+              method: { type: "string", enum: ["GET", "POST"] },
+              queryParams: {
+                type: "object",
+                properties: { address: { type: "string" } },
+                required: ["address"],
+              },
+              body: {
+                type: "object",
+                properties: { address: { type: "string" } },
+                required: ["address"],
+              },
+            },
+            required: ["type", "method"],
+          },
+          output: {
+            type: "object",
+            properties: { type: { type: "string", const: "json" }, example: { type: "object" } },
+            required: ["type"],
+          },
+        },
+        required: ["input"],
+      },
+    },
+  },
 };
+

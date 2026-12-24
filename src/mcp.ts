@@ -39,6 +39,8 @@ import { auditEmailAuth } from "./tools/emailAuth";
 import { auditAiReadiness } from "./tools/aiReadiness";
 import { auditX402Endpoint } from "./tools/x402Audit";
 import { getChainTvl } from "./tools/chainTvl";
+import { detectTechStack } from "./tools/techStack";
+import { inspectBaseContract } from "./tools/contractInfo";
 import { SsrfError } from "./ssrf";
 
 interface JsonRpcRequest {
@@ -417,6 +419,30 @@ const MCP_TOOLS = [
     },
     annotations: { priceUsd: PAID_ROUTES.chainTvl.priceUsd, x402Version: 2 },
   },
+  {
+    name: "detect_tech_stack",
+    description: `${PAID_ROUTES.techStack.description} Price: ${PAID_ROUTES.techStack.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: { type: "string", description: "Public http(s) URL to fingerprint" },
+      },
+      required: ["url"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.techStack.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "inspect_base_contract",
+    description: `${PAID_ROUTES.contractInfo.description} Price: ${PAID_ROUTES.contractInfo.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        address: { type: "string", description: "Base mainnet EVM address (0x...)" },
+      },
+      required: ["address"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.contractInfo.priceUsd, x402Version: 2 },
+  },
 ] as const;
 
 const TOOL_ROUTE_MAP: Record<string, PaidRouteConfig> = {
@@ -446,6 +472,8 @@ const TOOL_ROUTE_MAP: Record<string, PaidRouteConfig> = {
   audit_ai_readiness: PAID_ROUTES.aiReadiness,
   audit_x402_endpoint: PAID_ROUTES.x402Audit,
   get_chain_tvl: PAID_ROUTES.chainTvl,
+  detect_tech_stack: PAID_ROUTES.techStack,
+  inspect_base_contract: PAID_ROUTES.contractInfo,
 };
 
 function rpcResult(id: string | number | null | undefined, result: unknown) {
@@ -487,7 +515,7 @@ export async function handleMcpRequest(
         capabilities: { tools: { listChanged: false } },
         serverInfo: {
           name: c.env.SERVICE_NAME || "Agent Utils x402 API",
-          version: "1.6.0",
+          version: "1.7.0",
         },
       })
     );
@@ -734,6 +762,18 @@ export async function handleMcpRequest(
               ? Number(args.minTvlUsd)
               : undefined;
         toolOutput = await getChainTvl({ chain, limit, minTvlUsd });
+      } else if (toolName === "detect_tech_stack") {
+        const url = typeof args.url === "string" ? args.url : "";
+        if (!url.trim()) {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "url"'), 400);
+        }
+        toolOutput = await detectTechStack({ url });
+      } else if (toolName === "inspect_base_contract") {
+        const address = typeof args.address === "string" ? args.address : "";
+        if (!address.trim()) {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "address"'), 400);
+        }
+        toolOutput = await inspectBaseContract({ address });
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Tool execution failed";

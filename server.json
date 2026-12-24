@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.laco-dev728/x402-agent-utils",
   "title": "Agent Utils x402 API & MCP",
-  "description": "26 pay-per-request AI agent utilities (web, DNS, GitHub, Base USDC) via x402 v2. Zero API keys.",
-  "version": "1.6.0",
+  "description": "28 pay-per-request AI agent utilities (web, DNS, GitHub, Base USDC) via x402 v2. Zero API keys.",
+  "version": "1.7.0",
   "websiteUrl": "https://x402-agent-utils.steeling.workers.dev",
   "repository": {
     "url": "https://github.com/laco-dev728/x402-agent-utils",

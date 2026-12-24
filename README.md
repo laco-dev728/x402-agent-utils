@@ -1,6 +1,6 @@
 # Agent Utils x402 API & MCP Server
 
-26 pay-per-request utilities for AI agents — exposed as both **REST API (x402 v2)** and **Streamable HTTP MCP Server** on Cloudflare Workers, settled per request in **USDC on Base** (`eip155:8453`). Zero API keys, zero subscriptions, zero sign-up.
+28 pay-per-request utilities for AI agents — exposed as both **REST API (x402 v2)** and **Streamable HTTP MCP Server** on Cloudflare Workers, settled per request in **USDC on Base** (`eip155:8453`). Zero API keys, zero subscriptions, zero sign-up.
 
 - **Live API & Docs:** https://x402-agent-utils.steeling.workers.dev
 - **Remote MCP Endpoint (Streamable HTTP):** `https://x402-agent-utils.steeling.workers.dev/mcp`
@@ -25,11 +25,11 @@
 
 ### Glama MCP Directory
 
-You can browse all 26 tools, check the server's quality score, and test the server online using [MCP Inspector](https://glama.ai/mcp/inspector) via the [Glama MCP Server Directory](https://glama.ai/mcp/servers).
+You can browse all 28 tools, check the server's quality score, and test the server online using [MCP Inspector](https://glama.ai/mcp/inspector) via the [Glama MCP Server Directory](https://glama.ai/mcp/servers).
 
-## Available Tools (26)
+## Available Tools (28)
 
-All 26 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unpaid requests return standard **HTTP 402 Payment Required** with x402 v2 `PAYMENT-REQUIRED` headers.
+All 28 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unpaid requests return standard **HTTP 402 Payment Required** with x402 v2 `PAYMENT-REQUIRED` headers.
 
 | Endpoint | Price (Base USDC) | Description |
 | --- | --- | --- |
@@ -59,6 +59,8 @@ All 26 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unp
 | `/api/ai-readiness` | $0.012 | Audit any website's AI-agent and LLM readiness: parses robots.txt rules for 10 major AI crawlers (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, GrokBot, etc.), checks /llms.txt, /llms-full.txt, /sitemap.xml, /.well-known/x402, /.well-known/agent.json, and homepage JSON-LD/OpenGraph/semantic HTML, returning a 0-100 score, grade, and prioritized recommendations |
 | `/api/x402-audit` | $0.012 | Audit any x402 pay-per-request endpoint before paying or listing it: probes HTTP 402 latency, decodes x402 v2 PAYMENT-REQUIRED header or v1 JSON body, validates network/asset/payTo/scheme/amount, bazaar schema, description quality, /.well-known/x402 and /openapi.json, returning a 0-100 score, grade, issues, and recommendations |
 | `/api/chain-tvl` | $0.005 | Live DeFi Total Value Locked (TVL) rankings and market share across blockchains (Ethereum, Base, Solana, Arbitrum, BSC, etc.) from DefiLlama, with optional chain lookup, minTvlUsd filter, and top-N leaderboard |
+| `/api/tech-stack` | $0.008 | Fingerprint a public website's technology stack from HTTP headers and HTML: CDN/hosting (Cloudflare, Vercel, Netlify, Fastly, AWS CloudFront), frontend frameworks (Next.js, Nuxt, Astro, React, Vue, Tailwind), CMS/e-commerce (WordPress, Shopify, Webflow, Stripe), and analytics/tag managers |
+| `/api/contract-info` | $0.008 | Inspect any Base mainnet (eip155:8453) smart contract or EOA address: bytecode size & hash, EIP-1967/EIP-1167 upgradeable proxy & implementation slots, ERC-20/ERC-721/ERC-1155 token standard & supply metadata, plus Blockscout verification status and top read/write ABI functions |
 
 ## Free Discovery Endpoints
 
