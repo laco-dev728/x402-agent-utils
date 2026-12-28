@@ -4,12 +4,12 @@
 
 30 pay-per-request utilities for AI agents — exposed as both **REST API (x402 v2)** and **Streamable HTTP MCP Server** on Cloudflare Workers, settled per request in **USDC on Base** (`eip155:8453`). Zero API keys, zero subscriptions, zero sign-up.
 
-- **Live API & Docs:** https://x402-agent-utils.steeling.workers.dev
-- **Remote MCP Endpoint (Streamable HTTP):** `https://x402-agent-utils.steeling.workers.dev/mcp`
-- **OpenAPI 3.1 Spec:** https://x402-agent-utils.steeling.workers.dev/openapi.json
-- **x402 Discovery:** https://x402-agent-utils.steeling.workers.dev/.well-known/x402
-- **Agent2Agent (A2A) Card:** https://x402-agent-utils.steeling.workers.dev/.well-known/agent.json
-- **LLMs Discovery:** https://x402-agent-utils.steeling.workers.dev/llms.txt
+- **Live API & Docs:** https://x402-agent-utils.quantmesh.workers.dev
+- **Remote MCP Endpoint (Streamable HTTP):** `https://x402-agent-utils.quantmesh.workers.dev/mcp`
+- **OpenAPI 3.1 Spec:** https://x402-agent-utils.quantmesh.workers.dev/openapi.json
+- **x402 Discovery:** https://x402-agent-utils.quantmesh.workers.dev/.well-known/x402
+- **Agent2Agent (A2A) Card:** https://x402-agent-utils.quantmesh.workers.dev/.well-known/agent.json
+- **LLMs Discovery:** https://x402-agent-utils.quantmesh.workers.dev/llms.txt
 
 ## Quick Connect (MCP)
 
@@ -19,7 +19,7 @@
 {
   "mcpServers": {
     "x402-agent-utils": {
-      "url": "https://x402-agent-utils.steeling.workers.dev/mcp"
+      "url": "https://x402-agent-utils.quantmesh.workers.dev/mcp"
     }
   }
 }
@@ -30,7 +30,6 @@
 Browse all 30 tools, inspect the quality score, or connect directly via Glama:
 
 - **Glama Server Listing:** [laco-dev728/x402-agent-utils](https://glama.ai/mcp/servers/laco-dev728/x402-agent-utils)
-- **Glama Hosted MCP Connector:** [Agent Utils x402 MCP](https://glama.ai/mcp/connectors/dev.workers.steeling.x402-agent-utils/agent-utils-x402-mcp)
 
 ## Available Tools (30)
 

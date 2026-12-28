@@ -851,13 +851,13 @@ export const PAID_ROUTES: Record<
           type: "http",
           method: "GET",
           queryParams: {
-            url: "https://x402-agent-utils.steeling.workers.dev/openapi.json",
+            url: "https://x402-agent-utils.quantmesh.workers.dev/openapi.json",
           },
         },
         output: {
           type: "json",
           example: {
-            source: "https://x402-agent-utils.steeling.workers.dev/openapi.json",
+            source: "https://x402-agent-utils.quantmesh.workers.dev/openapi.json",
             openapiVersion: "3.1.0",
             title: "Agent Utils x402 API",
             score: 100,
@@ -1808,14 +1808,14 @@ export const PAID_ROUTES: Record<
           type: "http",
           method: "GET",
           queryParams: {
-            url: "https://x402-agent-utils.steeling.workers.dev/api/md",
+            url: "https://x402-agent-utils.quantmesh.workers.dev/api/md",
             method: "GET",
           },
         },
         output: {
           type: "json",
           example: {
-            url: "https://x402-agent-utils.steeling.workers.dev/api/md",
+            url: "https://x402-agent-utils.quantmesh.workers.dev/api/md",
             status: 402,
             latencyMs: 95,
             score: 100,

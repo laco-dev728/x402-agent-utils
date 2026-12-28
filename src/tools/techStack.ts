@@ -108,7 +108,7 @@ export async function detectTechStack(input: { url: string }): Promise<TechStack
         redirect: "manual",
         signal: controller.signal,
         headers: {
-          "User-Agent": "AgentUtils-x402/1.7 (+https://x402-agent-utils.steeling.workers.dev)",
+          "User-Agent": "AgentUtils-x402/1.7 (+https://x402-agent-utils.quantmesh.workers.dev)",
           Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         },
       });
