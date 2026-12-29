@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.laco-dev728/x402-agent-utils",
   "title": "Agent Utils x402 API & MCP",
-  "description": "35 pay-per-request AI agent utilities including 3 premium composite audits ($0.08-$0.15) via x402 v2. Zero API keys.",
+  "description": "35 pay-per-request AI agent tools incl. premium site/repo/wallet audits via x402 v2. Zero API keys.",
   "version": "2.0.0",
   "websiteUrl": "https://x402-agent-utils.quantmesh.workers.dev",
   "repository": {
