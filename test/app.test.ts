@@ -463,7 +463,7 @@ describe("Integration tests: Paid flows, DNS DoH & MCP with mocked fetch", () =>
     const listData = (await listRes.json()) as {
       result: { tools: { name: string; description: string }[] };
     };
-    expect(listData.result.tools).toHaveLength(30);
+    expect(listData.result.tools).toHaveLength(35);
     expect(listData.result.tools.every((t) => t.description.startsWith("Use when"))).toBe(true);
 
     // tools/call without payment -> 402
@@ -550,7 +550,7 @@ describe("discovery endpoints", () => {
   it("GET /.well-known/x402 lists the 26 paid resources", async () => {
     const res = await app.request("http://localhost/.well-known/x402", {}, TEST_ENV);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ version: 1, resources: ["/api/md","/api/page-meta","/api/validate","/api/dns","/api/mcp-audit","/api/web-security","/api/extract-data","/api/base-peek","/api/token-safety","/api/gas-quote","/api/github-audit","/api/openapi-lint","/api/sitemap-crawl","/api/page-diff","/api/rss-digest","/api/base-tx-decode","/api/ens-resolve","/api/domain-intel","/api/jwt-inspect","/api/cron-explain","/api/base-balances","/api/http-probe", "/api/email-auth", "/api/ai-readiness", "/api/x402-audit", "/api/chain-tvl", "/api/tech-stack", "/api/contract-info", "/api/dex-quote", "/api/ssl-audit"].map((p) => "http://localhost" + p) });
+    expect(await res.json()).toEqual({ version: 1, resources: ["/api/md","/api/page-meta","/api/validate","/api/dns","/api/mcp-audit","/api/web-security","/api/extract-data","/api/base-peek","/api/token-safety","/api/gas-quote","/api/github-audit","/api/openapi-lint","/api/sitemap-crawl","/api/page-diff","/api/rss-digest","/api/base-tx-decode","/api/ens-resolve","/api/domain-intel","/api/jwt-inspect","/api/cron-explain","/api/base-balances","/api/http-probe", "/api/email-auth", "/api/ai-readiness", "/api/x402-audit", "/api/chain-tvl", "/api/tech-stack", "/api/contract-info", "/api/dex-quote", "/api/ssl-audit", "/api/whois-rdap", "/api/github-releases", "/api/full-site-audit", "/api/wallet-forensics", "/api/deep-repo-audit"].map((p) => "http://localhost" + p) });
   });
 });
 
@@ -1252,14 +1252,14 @@ describe("XMA-5: Discovery (/llms.txt, /robots.txt) and 4 new paid tools (14 tot
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
     expect(data.llmsTxt).toBe("/llms.txt");
-    expect(data.endpoints).toHaveLength(31); // 30 paid + /mcp
+    expect(data.endpoints).toHaveLength(36); // 32 paid + /mcp
   });
 
   it("GET /openapi.json lists 14 paths and scores Grade A on our own openapi-lint", async () => {
     const res = await app.request("http://localhost/openapi.json", {}, TEST_ENV);
     expect(res.status).toBe(200);
     const spec = (await res.json()) as any;
-    expect(Object.keys(spec.paths)).toHaveLength(30);
+    expect(Object.keys(spec.paths)).toHaveLength(35);
     const lint = lintOpenApiSpecObject(spec, "http://localhost/openapi.json");
     expect(lint.grade).toBe("A");
     expect(lint.score).toBeGreaterThanOrEqual(90);
@@ -1637,7 +1637,7 @@ describe("XMA-6: 6 new paid tools (20 total) & discovery v1.3.0", () => {
     ]);
 
     const wk = (await wkRes.json()) as any;
-    expect(wk.resources).toHaveLength(30);
+    expect(wk.resources).toHaveLength(35);
     for (const p of [
       "/api/rss-digest",
       "/api/base-tx-decode",
@@ -1650,11 +1650,11 @@ describe("XMA-6: 6 new paid tools (20 total) & discovery v1.3.0", () => {
     }
 
     const oa = (await oaRes.json()) as any;
-    expect(oa.info.version).toBe("1.8.0");
-    expect(Object.keys(oa.paths)).toHaveLength(30);
+    expect(oa.info.version).toBe("2.0.0");
+    expect(Object.keys(oa.paths)).toHaveLength(35);
 
     const llms = await llmsRes.text();
-    expect(llms).toContain("30 live utilities");
+    expect(llms).toContain("35 live utilities");
     expect(llms).toContain("/api/rss-digest");
     expect(llms).toContain("/api/base-tx-decode");
     expect(llms).toContain("/api/ens-resolve");
@@ -1663,7 +1663,7 @@ describe("XMA-6: 6 new paid tools (20 total) & discovery v1.3.0", () => {
     expect(llms).toContain("/api/cron-explain");
 
     const mcp = (await mcpRes.json()) as any;
-    expect(mcp.result.tools).toHaveLength(30);
+    expect(mcp.result.tools).toHaveLength(35);
   });
 
   it("All 6 new endpoints enforce HTTP 402 with PAYMENT-REQUIRED header", async () => {
@@ -2129,7 +2129,7 @@ describe("XMA-7: base-balances, http-probe, HTML landing page & sitemap.xml (22 
     expect(jsonOverride.status).toBe(200);
     expect(jsonOverride.headers.get("content-type")).toContain("application/json");
     const data = (await jsonOverride.json()) as any;
-    expect(data.endpoints).toHaveLength(31); // 30 paid + /mcp
+    expect(data.endpoints).toHaveLength(36); // 32 paid + /mcp
   });
 
   it("GET /sitemap.xml and /robots.txt expose discovery URLs", async () => {
@@ -2277,7 +2277,7 @@ describe("XMA-7: base-balances, http-probe, HTML landing page & sitemap.xml (22 
     );
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
-    expect(data.result.tools).toHaveLength(30);
+    expect(data.result.tools).toHaveLength(35);
     const names = data.result.tools.map((t: any) => t.name);
     expect(names).toContain("check_base_balances");
     expect(names).toContain("probe_http_endpoint");
@@ -2466,7 +2466,7 @@ describe("XMA-8: email-auth & ai-readiness (24 tools)", () => {
     );
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
-    expect(data.result.tools).toHaveLength(30);
+    expect(data.result.tools).toHaveLength(35);
     const names = data.result.tools.map((t: any) => t.name);
     expect(names).toContain("audit_email_auth");
     expect(names).toContain("audit_ai_readiness");
@@ -2535,7 +2535,7 @@ describe("A2A agent card, x402-audit & chain-tvl (26 tools, v1.6.0)", () => {
     expect(res.headers.get("content-type")).toContain("application/json");
     const card = (await res.json()) as any;
     expect(card.name).toBe("Agent Utils x402 API & MCP");
-    expect(card.version).toBe("1.8.0");
+    expect(card.version).toBe("2.0.0");
     expect(card.protocolVersion).toBe("0.2.0");
     expect(card.url).toBe("http://localhost");
     expect(card.capabilities).toEqual({
@@ -2549,7 +2549,7 @@ describe("A2A agent card, x402-audit & chain-tvl (26 tools, v1.6.0)", () => {
     expect(card.payment.version).toBe(2);
     expect(card.payment.network).toBe("eip155:8453");
     expect(card.payment.payTo).toBe(TEST_ENV.PAY_TO_ADDRESS);
-    expect(card.skills).toHaveLength(30);
+    expect(card.skills).toHaveLength(35);
     const ids = card.skills.map((s: any) => s.id);
     expect(ids).toContain("audit_x402_endpoint");
     expect(ids).toContain("get_chain_tvl");
@@ -2577,11 +2577,11 @@ describe("A2A agent card, x402-audit & chain-tvl (26 tools, v1.6.0)", () => {
 
     const rootJson = (await rootJsonRes.json()) as any;
     expect(rootJson.agentCard).toBe("/.well-known/agent.json");
-    expect(rootJson.endpoints).toHaveLength(31);
+    expect(rootJson.endpoints).toHaveLength(36);
 
     const rootHtml = await rootHtmlRes.text();
     expect(rootHtml).toContain("/.well-known/agent.json");
-    expect(rootHtml).toContain("30 Tools");
+    expect(rootHtml).toContain("35 Tools");
 
     const llms = await llmsRes.text();
     expect(llms).toContain("/.well-known/agent.json");
@@ -2595,14 +2595,14 @@ describe("A2A agent card, x402-audit & chain-tvl (26 tools, v1.6.0)", () => {
     expect(sitemap).toContain("/.well-known/agent.json");
 
     const oa = (await oaRes.json()) as any;
-    expect(oa.info.version).toBe("1.8.0");
-    expect(Object.keys(oa.paths)).toHaveLength(30);
+    expect(oa.info.version).toBe("2.0.0");
+    expect(Object.keys(oa.paths)).toHaveLength(35);
 
     const wk = (await wkRes.json()) as any;
-    expect(wk.resources).toHaveLength(30);
+    expect(wk.resources).toHaveLength(35);
 
     const init = (await initRes.json()) as any;
-    expect(init.result.serverInfo.version).toBe("1.8.0");
+    expect(init.result.serverInfo.version).toBe("2.0.0");
   });
 
   it("GET /api/x402-audit returns 402 without payment ($0.012 / 12000)", async () => {
@@ -2751,8 +2751,8 @@ describe("v1.7.0: tech-stack & contract-info (28 tools)", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
     expect(body.status).toBe("ok");
-    expect(body.version).toBe("1.8.0");
-    expect(body.endpoints).toHaveLength(31);
+    expect(body.version).toBe("2.0.0");
+    expect(body.endpoints).toHaveLength(36);
     expect(body.endpoints).toContain("/api/tech-stack");
     expect(body.endpoints).toContain("/api/contract-info");
   });
@@ -2973,7 +2973,7 @@ describe("v1.7.0: tech-stack & contract-info (28 tools)", () => {
     expect(mcpRes.status).toBe(200);
     const mcpJson = (await mcpRes.json()) as any;
     const names = mcpJson.result.tools.map((tool: any) => tool.name);
-    expect(names).toHaveLength(30);
+    expect(names).toHaveLength(35);
     expect(names).toContain("detect_tech_stack");
     expect(names).toContain("inspect_base_contract");
   });
@@ -3247,8 +3247,235 @@ describe("v1.8.0: dex-quote & ssl-audit (30 tools)", () => {
     expect(mcpRes.status).toBe(200);
     const mcpJson = (await mcpRes.json()) as any;
     const names = mcpJson.result.tools.map((t: any) => t.name);
-    expect(names).toHaveLength(30);
+    expect(names).toHaveLength(35);
     expect(names).toContain("get_dex_quote");
     expect(names).toContain("audit_ssl_tls");
+  });
+});
+
+
+describe("v2.0.0: Premium Composite Endpoints ($0.08 - $0.15 USDC)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("returns HTTP 402 with exact USDC atomic prices for all 3 premium endpoints", async () => {
+    const cases: Array<[string, string]> = [
+      ["http://localhost/api/full-site-audit?url=https://example.com", "100000"],
+      ["http://localhost/api/wallet-forensics?address=0x0c6ebca299ffee8114cdbf896aebdda376027df8", "150000"],
+      ["http://localhost/api/deep-repo-audit?repo=honojs/hono", "80000"],
+    ];
+    for (const [url, expectedAtomic] of cases) {
+      const res = await app.request(url, {}, TEST_ENV);
+      expect(res.status).toBe(402);
+      const pr = decodeBase64Json<PaymentRequired>(res.headers.get("PAYMENT-REQUIRED")!);
+      expect(pr.accepts[0].amount).toBe(expectedAtomic);
+      expect(pr.accepts[0].payTo).toBe(TEST_ENV.PAY_TO_ADDRESS);
+    }
+  });
+
+  it("GET /api/full-site-audit aggregates multi-pillar audit and blocks SSRF", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const u = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (u.endsWith("/verify")) {
+        return new Response(JSON.stringify({ isValid: true, payer: "0x2222222222222222222222222222222222222222" }), { status: 200 });
+      }
+      if (u.endsWith("/settle")) {
+        return new Response(JSON.stringify({ success: true, transaction: "0xtx1", network: "eip155:8453" }), { status: 200 });
+      }
+      if (u.includes("cloudflare-dns.com")) {
+        return new Response(JSON.stringify({ Status: 0, Answer: [{ name: "example.com", type: 16, TTL: 300, data: '"v=spf1 -all"' }] }), { status: 200 });
+      }
+      if (u.includes("crt.sh")) {
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
+      return new Response(
+        "<!doctype html><html><head><title>Example Domain Official Site</title><meta name='description' content='This is a complete example domain description with sufficient length for SEO checks.'><link rel='canonical' href='https://example.com/'><meta property='og:title' content='Example'></head><body>Hello</body></html>",
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "text/html",
+            "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+            "Content-Security-Policy": "default-src 'self'",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "strict-origin-when-cross-origin",
+            "Server": "cloudflare",
+          },
+        }
+      );
+    });
+
+    const ssrfRes = await app.request(
+      "http://localhost/api/full-site-audit?url=http://127.0.0.1/admin",
+      { headers: { "PAYMENT-SIGNATURE": makeFakePaymentSignature("100000") } },
+      TEST_ENV
+    );
+    expect(ssrfRes.status).toBe(400);
+
+    const okRes = await app.request(
+      "http://localhost/api/full-site-audit?url=https://example.com",
+      { headers: { "PAYMENT-SIGNATURE": makeFakePaymentSignature("100000") } },
+      TEST_ENV
+    );
+    expect(okRes.status).toBe(200);
+    const json = (await okRes.json()) as { domain: string; overallScore: number; grade: string; actionPlan: unknown[] };
+    expect(json.domain).toBe("example.com");
+    expect(json.overallScore).toBeGreaterThan(40);
+    expect(["A", "B", "C", "D", "F"]).toContain(json.grade);
+    expect(Array.isArray(json.actionPlan)).toBe(true);
+  });
+
+  it("GET /api/wallet-forensics aggregates balances, onchain peek & Blockscout activity", async () => {
+    const addr = "0x0c6ebca299ffee8114cdbf896aebdda376027df8";
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const u = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (u.endsWith("/verify")) {
+        return new Response(JSON.stringify({ isValid: true, payer: "0x2222222222222222222222222222222222222222" }), { status: 200 });
+      }
+      if (u.endsWith("/settle")) {
+        return new Response(JSON.stringify({ success: true, transaction: "0xtx2", network: "eip155:8453" }), { status: 200 });
+      }
+      if (u.includes("base.blockscout.com") && u.includes("/transactions")) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              { hash: "0xabc", timestamp: "2026-12-28T10:00:00Z", status: "ok", method: "transfer", from: { hash: addr }, to: { hash: "0x3333333333333333333333333333333333333333", name: "USDC" } },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (u.includes("base.blockscout.com") && u.includes("/token-transfers")) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              { timestamp: "2026-12-28T10:00:00Z", from: { hash: "0x4444444444444444444444444444444444444444" }, to: { hash: addr }, token: { symbol: "USDC" } },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (u.includes("base.blockscout.com")) {
+        return new Response(JSON.stringify({ is_contract: false }), { status: 200 });
+      }
+      if (u.includes("coins.llama.fi")) {
+        return new Response(JSON.stringify({ coins: { "coingecko:ethereum": { price: 3200 }, "coingecko:bitcoin": { price: 95000 } } }), { status: 200 });
+      }
+      // JSON-RPC calls to Base RPC
+      const bodyStr = typeof init?.body === "string" ? init.body : "";
+      if (bodyStr.includes("eth_getTransactionCount")) {
+        return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: "0x15" }), { status: 200 });
+      }
+      if (bodyStr.includes("eth_getCode")) {
+        return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: "0x" }), { status: 200 });
+      }
+      if (bodyStr.includes("eth_getBalance")) {
+        return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: "0xde0b6b3a7640000" }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: "0x0" }), { status: 200 });
+    });
+
+    const badRes = await app.request(
+      "http://localhost/api/wallet-forensics?address=not-valid",
+      { headers: { "PAYMENT-SIGNATURE": makeFakePaymentSignature("150000") } },
+      TEST_ENV
+    );
+    expect(badRes.status).toBe(400);
+
+    const res = await app.request(
+      `http://localhost/api/wallet-forensics?address=${addr}`,
+      { headers: { "PAYMENT-SIGNATURE": makeFakePaymentSignature("150000") } },
+      TEST_ENV
+    );
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as {
+      address: string;
+      profile: { entityType: string };
+      activitySummary: { recentTxCount: number; inboundTransferCount: number };
+      trustScore: number;
+    };
+    expect(json.address).toBe(addr);
+    expect(json.profile.entityType).toBe("eoa");
+    expect(json.activitySummary.recentTxCount).toBe(1);
+    expect(json.activitySummary.inboundTransferCount).toBe(1);
+    expect(json.trustScore).toBeGreaterThanOrEqual(70);
+  });
+
+  it("GET /api/deep-repo-audit evaluates repo health, releases, CI, and MCP/x402 signals", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const u = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (u.endsWith("/verify")) {
+        return new Response(JSON.stringify({ isValid: true, payer: "0x2222222222222222222222222222222222222222" }), { status: 200 });
+      }
+      if (u.endsWith("/settle")) {
+        return new Response(JSON.stringify({ success: true, transaction: "0xtx3", network: "eip155:8453" }), { status: 200 });
+      }
+      if (u.endsWith("/repos/honojs/hono")) {
+        return new Response(
+          JSON.stringify({
+            full_name: "honojs/hono",
+            html_url: "https://github.com/honojs/hono",
+            description: "Fast web framework",
+            stargazers_count: 25000,
+            forks_count: 800,
+            open_issues_count: 120,
+            license: { spdx_id: "MIT", name: "MIT License" },
+            pushed_at: new Date().toISOString(),
+            created_at: "2022-01-01T00:00:00Z",
+            archived: false,
+            disabled: false,
+          }),
+          { status: 200 }
+        );
+      }
+      if (u.includes("/community/profile")) {
+        return new Response(JSON.stringify({ health_percentage: 90, files: { readme: {}, license: {}, security_policy: {} } }), { status: 200 });
+      }
+      if (u.includes("/releases")) {
+        return new Response(
+          JSON.stringify([
+            { tag_name: "v4.7.0", name: "v4.7.0", published_at: "2026-12-20T00:00:00Z", prerelease: false, draft: false, html_url: "https://github.com/honojs/hono/releases/tag/v4.7.0", assets: [], body: "Release" },
+            { tag_name: "v4.6.0", name: "v4.6.0", published_at: "2026-12-01T00:00:00Z", prerelease: false, draft: false, html_url: "https://github.com/honojs/hono/releases/tag/v4.6.0", assets: [], body: "Release" },
+            { tag_name: "v4.5.0", name: "v4.5.0", published_at: "2026-11-10T00:00:00Z", prerelease: false, draft: false, html_url: "https://github.com/honojs/hono/releases/tag/v4.5.0", assets: [], body: "Release" },
+          ]),
+          { status: 200 }
+        );
+      }
+      if (u.endsWith("/contents/.github/workflows")) {
+        return new Response(JSON.stringify([{ name: "ci.yml", type: "file" }]), { status: 200 });
+      }
+      if (u.endsWith("/contents")) {
+        return new Response(
+          JSON.stringify([
+            { name: "SECURITY.md", type: "file" },
+            { name: "package.json", type: "file", download_url: "https://raw.githubusercontent.com/honojs/hono/main/package.json" },
+            { name: "wrangler.jsonc", type: "file" },
+          ]),
+          { status: 200 }
+        );
+      }
+      if (u.includes("raw.githubusercontent.com")) {
+        return new Response(JSON.stringify({ dependencies: {}, devDependencies: { vitest: "^3.0.0" }, scripts: { test: "vitest run" } }), { status: 200 });
+      }
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
+
+    const res = await app.request(
+      "http://localhost/api/deep-repo-audit?repo=honojs/hono",
+      { headers: { "PAYMENT-SIGNATURE": makeFakePaymentSignature("80000") } },
+      TEST_ENV
+    );
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as {
+      repo: string;
+      overallScore: number;
+      verdict: string;
+      supplyChainAndCi: { hasCiWorkflows: boolean; hasSecurityMd: boolean };
+    };
+    expect(json.repo).toBe("honojs/hono");
+    expect(json.overallScore).toBeGreaterThanOrEqual(75);
+    expect(json.verdict).toBe("PRODUCTION_READY");
+    expect(json.supplyChainAndCi.hasCiWorkflows).toBe(true);
+    expect(json.supplyChainAndCi.hasSecurityMd).toBe(true);
   });
 });

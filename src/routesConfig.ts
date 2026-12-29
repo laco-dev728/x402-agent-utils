@@ -7,7 +7,12 @@ export const PAID_ROUTES: Record<
   | "techStack"
   | "contractInfo"
   | "dexQuote"
-  | "sslAudit",
+  | "sslAudit"
+  | "whoisRdap"
+  | "githubReleases"
+  | "fullSiteAudit"
+  | "walletForensics"
+  | "deepRepoAudit",
   PaidRouteConfig
 > = {
   md: {
@@ -2230,6 +2235,363 @@ export const PAID_ROUTES: Record<
           },
         },
         required: ["input"],
+      },
+    },
+  },
+  whoisRdap: {
+    "priceUsd": "$0.004",
+    "amountAtomic": "4000",
+    "description": "Use when you need authoritative WHOIS/RDAP registration data for a domain: registrar and IANA ID, registration/last-changed/expiry dates, days until expiry, domain age, status codes, nameservers, DNSSEC signing and whether the domain is registered.",
+    "tags": [
+      "whois",
+      "rdap",
+      "domain",
+      "registration",
+      "expiry",
+      "dnssec",
+      "agent-utils"
+    ],
+    "bazaar": {
+      "info": {
+        "input": {
+          "type": "http",
+          "method": "GET",
+          "queryParams": {
+            "domain": "example.com"
+          }
+        },
+        "output": {
+          "type": "json",
+          "example": {
+            "domain": "example.com",
+            "inputHost": "example.com",
+            "registered": true,
+            "registrar": "RESERVED-Internet Assigned Numbers Authority",
+            "events": {
+              "registeredAt": "1995-08-14T04:00:00Z",
+              "expiresAt": "2027-08-13T04:00:00Z",
+              "daysUntilExpiry": 228
+            },
+            "nameservers": [
+              "a.iana-servers.net",
+              "b.iana-servers.net"
+            ],
+            "dnssecSigned": true,
+            "summary": "example.com is registered; expires 2027-08-13."
+          }
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "http"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "GET",
+                  "POST"
+                ]
+              },
+              "queryParams": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "domain"
+                ]
+              },
+              "body": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "domain"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "method"
+            ]
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "json"
+              }
+            }
+          }
+        },
+        "required": [
+          "input"
+        ]
+      }
+    }
+  },
+  githubReleases: {
+    "priceUsd": "$0.005",
+    "amountAtomic": "5000",
+    "description": "Use when you need the release history of a public GitHub repository: latest release tag, recent releases with publish dates, prerelease flags, asset counts and notes preview, plus average release cadence in days.",
+    "tags": [
+      "github",
+      "releases",
+      "changelog",
+      "versions",
+      "open-source",
+      "agent-utils"
+    ],
+    "bazaar": {
+      "info": {
+        "input": {
+          "type": "http",
+          "method": "GET",
+          "queryParams": {
+            "repo": "cloudflare/workers-sdk",
+            "limit": "5"
+          }
+        },
+        "output": {
+          "type": "json",
+          "example": {
+            "repo": "cloudflare/workers-sdk",
+            "htmlUrl": "https://github.com/cloudflare/workers-sdk",
+            "includePrereleases": false,
+            "latestRelease": {
+              "tag": "wrangler@4.0.0",
+              "publishedAt": "2026-01-10T12:00:00Z",
+              "prerelease": false
+            },
+            "releases": [],
+            "totalReturned": 5,
+            "cadenceDaysAvg": 7.5,
+            "summary": "cloudflare/workers-sdk: latest release wrangler@4.0.0."
+          }
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "http"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "GET",
+                  "POST"
+                ]
+              },
+              "queryParams": {
+                "type": "object",
+                "properties": {
+                  "repo": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "integer"
+                  },
+                  "includePrereleases": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "repo"
+                ]
+              },
+              "body": {
+                "type": "object",
+                "properties": {
+                  "repo": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "integer"
+                  },
+                  "includePrereleases": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "repo"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "method"
+            ]
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "json"
+              }
+            }
+          }
+        },
+        "required": [
+          "input"
+        ]
+      }
+    }
+  },
+
+  fullSiteAudit: {
+    priceUsd: "$0.10",
+    amountAtomic: "100000",
+    description:
+      "Use when you need a premium composite website audit: orchestrates HTTP probe, SSL/TLS audit, security headers, DNS & email auth (SPF/DMARC/DKIM), tech stack, SEO metadata, and AI readiness (robots.txt/llms.txt) into a 0-100 score, A-F grade, and prioritized action plan.",
+    tags: ["premium", "web", "security", "ssl", "dns", "seo", "ai-readiness", "audit"],
+    bazaar: {
+      info: {
+        input: {
+          type: "http",
+          method: "GET",
+          queryParams: { url: "https://example.com" },
+        },
+        output: {
+          type: "json",
+          example: {
+            domain: "example.com",
+            overallScore: 84,
+            grade: "B",
+            actionPlan: [{ priority: "MEDIUM", category: "ai-readiness", issue: "No /llms.txt file found" }],
+          },
+        },
+      },
+      schema: {
+        $schema: "https://json-schema.org/draft/2020-12/schema",
+        type: "object",
+        properties: {
+          input: {
+            type: "object",
+            properties: {
+              type: { type: "string", const: "http" },
+              method: { type: "string", enum: ["GET", "POST"] },
+              queryParams: {
+                type: "object",
+                properties: {
+                  url: { type: "string", description: "Public http(s) URL or domain to audit" },
+                },
+                required: ["url"],
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  walletForensics: {
+    priceUsd: "$0.15",
+    amountAtomic: "150000",
+    description:
+      "Use when you need premium Base mainnet wallet forensics: resolves ENS, fetches ETH & major ERC-20 balances with live USD valuation, inspects contract/proxy status, decodes recent transactions & token transfers, classifies entity profile, and computes trust score & risk signals.",
+    tags: ["premium", "base", "wallet", "forensics", "onchain", "security", "erc20"],
+    bazaar: {
+      info: {
+        input: {
+          type: "http",
+          method: "GET",
+          queryParams: { address: "0x0c6ebca299ffee8114cdbf896aebdda376027df8" },
+        },
+        output: {
+          type: "json",
+          example: {
+            address: "0x0c6ebca299ffee8114cdbf896aebdda376027df8",
+            network: "base",
+            profile: { entityType: "eoa", classification: "EOA_ACTIVE" },
+            trustScore: 85,
+          },
+        },
+      },
+      schema: {
+        $schema: "https://json-schema.org/draft/2020-12/schema",
+        type: "object",
+        properties: {
+          input: {
+            type: "object",
+            properties: {
+              type: { type: "string", const: "http" },
+              method: { type: "string", enum: ["GET", "POST"] },
+              queryParams: {
+                type: "object",
+                properties: {
+                  address: { type: "string", description: "Base 0x address or .eth ENS name" },
+                },
+                required: ["address"],
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+
+  deepRepoAudit: {
+    priceUsd: "$0.08",
+    amountAtomic: "80000",
+    description:
+      "Use when you need a premium GitHub repository technical & supply-chain audit: combines repo health, release cadence & semver discipline, CI workflows, SECURITY.md/license, package.json dependency/test checks, and OpenAPI/MCP/x402/llms.txt AI-readiness signals.",
+    tags: ["premium", "github", "security", "supply-chain", "ci", "mcp", "audit"],
+    bazaar: {
+      info: {
+        input: {
+          type: "http",
+          method: "GET",
+          queryParams: { repo: "honojs/hono" },
+        },
+        output: {
+          type: "json",
+          example: {
+            repo: "honojs/hono",
+            overallScore: 91,
+            grade: "A",
+            verdict: "PRODUCTION_READY",
+          },
+        },
+      },
+      schema: {
+        $schema: "https://json-schema.org/draft/2020-12/schema",
+        type: "object",
+        properties: {
+          input: {
+            type: "object",
+            properties: {
+              type: { type: "string", const: "http" },
+              method: { type: "string", enum: ["GET", "POST"] },
+              queryParams: {
+                type: "object",
+                properties: {
+                  repo: { type: "string", description: "GitHub repo as owner/name or URL" },
+                },
+                required: ["repo"],
+              },
+            },
+          },
+        },
       },
     },
   },

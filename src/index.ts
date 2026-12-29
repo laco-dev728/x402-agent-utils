@@ -49,6 +49,16 @@ import { detectTechStack, TechStackInputError } from "./tools/techStack";
 import { inspectBaseContract, ContractInfoInputError } from "./tools/contractInfo";
 import { getDexQuote, DexQuoteInputError } from "./tools/dexQuote";
 import { auditSslTls, SslAuditInputError } from "./tools/sslAudit";
+import { lookupDomainRdap, WhoisRdapInputError } from "./tools/whoisRdap";
+import {
+  getGithubReleases,
+  GithubReleasesInputError,
+  GithubReleasesNotFoundError,
+  GithubReleasesRateLimitError,
+} from "./tools/githubReleases";
+import { runFullSiteAudit, FullSiteAuditInputError } from "./tools/fullSiteAudit";
+import { runWalletForensics, WalletForensicsInputError } from "./tools/walletForensics";
+import { runDeepRepoAudit, DeepRepoAuditInputError } from "./tools/deepRepoAudit";
 import { handleMcpRequest } from "./mcp";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -261,10 +271,40 @@ function getOverview(env: Env) {
         description: PAID_ROUTES.sslAudit.description,
       },
       {
+        path: "/api/whois-rdap",
+        methods: ["GET", "POST"],
+        price: PAID_ROUTES.whoisRdap.priceUsd,
+        description: PAID_ROUTES.whoisRdap.description,
+      },
+      {
+        path: "/api/github-releases",
+        methods: ["GET", "POST"],
+        price: PAID_ROUTES.githubReleases.priceUsd,
+        description: PAID_ROUTES.githubReleases.description,
+      },
+      {
+        path: "/api/full-site-audit",
+        methods: ["GET", "POST"],
+        price: PAID_ROUTES.fullSiteAudit.priceUsd,
+        description: PAID_ROUTES.fullSiteAudit.description,
+      },
+      {
+        path: "/api/wallet-forensics",
+        methods: ["GET", "POST"],
+        price: PAID_ROUTES.walletForensics.priceUsd,
+        description: PAID_ROUTES.walletForensics.description,
+      },
+      {
+        path: "/api/deep-repo-audit",
+        methods: ["GET", "POST"],
+        price: PAID_ROUTES.deepRepoAudit.priceUsd,
+        description: PAID_ROUTES.deepRepoAudit.description,
+      },
+      {
         path: "/mcp",
         methods: ["POST"],
-        price: "tools/list free; tools/call $0.002-$0.015",
-        description: "Streamable HTTP MCP server (JSON-RPC 2.0) exposing all 30 tools.",
+        price: "tools/list free; tools/call $0.002-$0.15",
+        description: "Streamable HTTP MCP server (JSON-RPC 2.0) exposing all 35 tools.",
       },
     ],
     usage: {
@@ -276,6 +316,14 @@ function getOverview(env: Env) {
 }
 
 app.get("/openapi.json", (c) => c.json(buildOpenApi(new URL(c.req.url).origin)));
+// --- Glama Hosted Connector ownership verification (free, public) ---
+const GLAMA_CONNECTOR_VERIFICATION = {
+  $schema: "https://glama.ai/mcp/schemas/connector.json",
+  claim: "glama_claim_OQ6cANqfk4F_wFslk40FqZnDb_D2od48",
+};
+app.get("/.well-known/glama.json", (c) => c.json(GLAMA_CONNECTOR_VERIFICATION));
+app.get("/mcp/.well-known/glama.json", (c) => c.json(GLAMA_CONNECTOR_VERIFICATION));
+
 app.get("/.well-known/x402", (c) => c.json(buildWellKnown(new URL(c.req.url).origin)));
 app.get("/.well-known/agent.json", (c) => c.json(buildAgentCard(new URL(c.req.url).origin, c.env.PAY_TO_ADDRESS)));
 app.get("/llms.txt", (c) =>
@@ -345,6 +393,11 @@ app.get("/health", (c) => {
       "/api/contract-info",
       "/api/dex-quote",
       "/api/ssl-audit",
+      "/api/whois-rdap",
+      "/api/github-releases",
+      "/api/full-site-audit",
+      "/api/wallet-forensics",
+      "/api/deep-repo-audit",
       "/mcp",
     ],
   });
@@ -1202,6 +1255,137 @@ app.on(["GET", "POST"], "/api/ssl-audit", async (c) => {
       return c.json({ error: err.message }, 400);
     }
     return c.json({ error: err instanceof Error ? err.message : "SSL/TLS audit failed" }, 502);
+  }
+});
+
+// --- Paid Endpoint 31: WHOIS / RDAP Domain Registration Lookup ($0.004) ---
+app.use("/api/whois-rdap", x402Middleware(PAID_ROUTES.whoisRdap));
+
+app.on(["GET", "POST"], "/api/whois-rdap", async (c) => {
+  try {
+    let domain = c.req.query("domain") || "";
+    if (c.req.method === "POST") {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      if (typeof body.domain === "string") domain = body.domain;
+    }
+    if (!domain.trim()) {
+      return c.json({ error: 'Missing required parameter "domain"' }, 400);
+    }
+    const result = await lookupDomainRdap({ domain });
+    return c.json(result);
+  } catch (err) {
+    if (err instanceof SsrfError || err instanceof WhoisRdapInputError) {
+      return c.json({ error: err.message }, 400);
+    }
+    return c.json({ error: err instanceof Error ? err.message : "RDAP lookup failed" }, 502);
+  }
+});
+
+// --- Paid Endpoint 32: GitHub Releases History ($0.005) ---
+app.use("/api/github-releases", x402Middleware(PAID_ROUTES.githubReleases));
+
+app.on(["GET", "POST"], "/api/github-releases", async (c) => {
+  try {
+    let repo = c.req.query("repo") || "";
+    let limit: unknown = c.req.query("limit");
+    let includePrereleases: unknown = c.req.query("includePrereleases");
+    if (c.req.method === "POST") {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      if (typeof body.repo === "string") repo = body.repo;
+      if (body.limit !== undefined) limit = body.limit;
+      if (body.includePrereleases !== undefined) includePrereleases = body.includePrereleases;
+    }
+    if (!repo.trim()) {
+      return c.json({ error: 'Missing required parameter "repo"' }, 400);
+    }
+    const result = await getGithubReleases({ repo, limit, includePrereleases });
+    return c.json(result);
+  } catch (err) {
+    if (err instanceof GithubReleasesInputError) {
+      return c.json({ error: err.message }, 400);
+    }
+    if (err instanceof GithubReleasesNotFoundError) {
+      return c.json({ error: err.message }, 404);
+    }
+    if (err instanceof GithubReleasesRateLimitError) {
+      return c.json({ error: err.message }, 503);
+    }
+    return c.json({ error: err instanceof Error ? err.message : "GitHub releases lookup failed" }, 502);
+  }
+});
+
+// --- Paid Endpoint 33: Full Site Audit (Premium $0.10) ---
+app.use("/api/full-site-audit", x402Middleware(PAID_ROUTES.fullSiteAudit));
+
+app.on(["GET", "POST"], "/api/full-site-audit", async (c) => {
+  try {
+    let url = c.req.query("url") || "";
+    if (c.req.method === "POST") {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      if (typeof body.url === "string") url = body.url;
+    }
+    if (!url.trim()) {
+      return c.json({ error: 'Missing required parameter "url"' }, 400);
+    }
+    const result = await runFullSiteAudit({ url });
+    return c.json(result);
+  } catch (err) {
+    if (err instanceof SsrfError || err instanceof FullSiteAuditInputError) {
+      return c.json({ error: err.message }, 400);
+    }
+    return c.json({ error: err instanceof Error ? err.message : "Full site audit failed" }, 502);
+  }
+});
+
+// --- Paid Endpoint 34: Base Wallet Forensics (Premium $0.15) ---
+app.use("/api/wallet-forensics", x402Middleware(PAID_ROUTES.walletForensics));
+
+app.on(["GET", "POST"], "/api/wallet-forensics", async (c) => {
+  try {
+    let address = c.req.query("address") || "";
+    if (c.req.method === "POST") {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      if (typeof body.address === "string") address = body.address;
+    }
+    if (!address.trim()) {
+      return c.json({ error: 'Missing required parameter "address"' }, 400);
+    }
+    const result = await runWalletForensics({ address });
+    return c.json(result);
+  } catch (err) {
+    if (err instanceof WalletForensicsInputError) {
+      return c.json({ error: err.message }, 400);
+    }
+    return c.json({ error: err instanceof Error ? err.message : "Wallet forensics failed" }, 502);
+  }
+});
+
+// --- Paid Endpoint 35: Deep Repo Audit (Premium $0.08) ---
+app.use("/api/deep-repo-audit", x402Middleware(PAID_ROUTES.deepRepoAudit));
+
+app.on(["GET", "POST"], "/api/deep-repo-audit", async (c) => {
+  try {
+    let repo = c.req.query("repo") || "";
+    if (c.req.method === "POST") {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+      if (typeof body.repo === "string") repo = body.repo;
+    }
+    if (!repo.trim()) {
+      return c.json({ error: 'Missing required parameter "repo"' }, 400);
+    }
+    const result = await runDeepRepoAudit({ repo });
+    return c.json(result);
+  } catch (err) {
+    if (err instanceof DeepRepoAuditInputError || err instanceof GithubAuditInputError) {
+      return c.json({ error: err.message }, 400);
+    }
+    if (err instanceof GithubAuditNotFoundError) {
+      return c.json({ error: err.message }, 404);
+    }
+    if (err instanceof GithubAuditRateLimitError) {
+      return c.json({ error: err.message }, 503);
+    }
+    return c.json({ error: err instanceof Error ? err.message : "Deep repo audit failed" }, 502);
   }
 });
 

@@ -7,7 +7,7 @@
     "enabled": true
   },
   "vars": {
-    // Verejná Base adresa z Phantomu (sem chodia platby USDC)
+    // Public Base address that receives USDC payments
     "PAY_TO_ADDRESS": "0x0c6ebca299ffee8114cdbf896aebdda376027df8",
     // Bezplatný x402 v2 facilitátor bez API kľúča a KYC (alternatíva: "https://x402.dexter.cash")
     "FACILITATOR_URL": "https://facilitator.payai.network",

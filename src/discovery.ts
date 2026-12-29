@@ -31,9 +31,14 @@ const PAID_PATHS = [
   "/api/contract-info",
   "/api/dex-quote",
   "/api/ssl-audit",
+  "/api/whois-rdap",
+  "/api/github-releases",
+  "/api/full-site-audit",
+  "/api/wallet-forensics",
+  "/api/deep-repo-audit",
 ] as const;
 
-export const OPENAPI_VERSION = "1.8.0";
+export const OPENAPI_VERSION = "2.0.0";
 
 export function buildWellKnown(origin: string) {
   return { version: 1, resources: PAID_PATHS.map((p) => origin + p) };
@@ -479,6 +484,36 @@ export function buildOpenApi(origin: string) {
     },
     required: ["query", "lookupType", "totalMatched", "returnedCount", "topPair", "pairs", "summary"],
   };
+  const whoisRdap = {
+    type: "object",
+    properties: {
+      domain: { type: "string" },
+      inputHost: { type: "string" },
+      registered: { type: "boolean" },
+      registrar: { type: ["string", "null"] },
+      status: { type: "array", items: { type: "string" } },
+      events: { type: "object" },
+      nameservers: { type: "array", items: { type: "string" } },
+      dnssecSigned: { type: ["boolean", "null"] },
+      summary: { type: "string" },
+    },
+    required: ["domain", "registered", "summary"],
+  };
+  const githubReleases = {
+    type: "object",
+    properties: {
+      repo: { type: "string" },
+      htmlUrl: { type: "string" },
+      includePrereleases: { type: "boolean" },
+      latestRelease: { type: ["object", "null"] },
+      releases: { type: "array", items: { type: "object" } },
+      totalReturned: { type: "integer" },
+      cadenceDaysAvg: { type: ["number", "null"] },
+      summary: { type: "string" },
+    },
+    required: ["repo", "releases", "totalReturned", "summary"],
+  };
+
   const sslAudit = {
     type: "object",
     properties: {
@@ -507,7 +542,7 @@ export function buildOpenApi(origin: string) {
       title: "Agent Utils x402 API",
       version: OPENAPI_VERSION,
       description:
-        "Pay-per-request utilities for AI agents (HTML to Markdown, page metadata, validation, DNS, npm/MCP security audit, web security audit, structured data extraction, Base on-chain peek, EVM token safety & rug-check, multi-chain EVM gas quote, GitHub repository audit, OpenAPI 3.x & x402 linter, robots.txt & sitemap crawler, page & text diff, RSS/Atom feed digest, Base tx decoder, ENS/Basenames resolver, domain intelligence & RDAP, JWT security inspector, cron expression explainer, Base portfolio balances, HTTP probe, email auth deliverability audit, website AI-readiness audit, x402 endpoint auditor, DeFi chain TVL rankings, website tech stack fingerprinting, Base smart contract & proxy ABI inspection, live multi-chain DEX quotes & liquidity, SSL/TLS & Certificate Transparency audits). 30 live utilities paid in USDC on Base via x402 v2. MCP server at " +
+        "Pay-per-request utilities for AI agents (HTML to Markdown, page metadata, validation, DNS, npm/MCP security audit, web security audit, structured data extraction, Base on-chain peek, EVM token safety & rug-check, multi-chain EVM gas quote, GitHub repository audit, OpenAPI 3.x & x402 linter, robots.txt & sitemap crawler, page & text diff, RSS/Atom feed digest, Base tx decoder, ENS/Basenames resolver, domain intelligence & RDAP, JWT security inspector, cron expression explainer, Base portfolio balances, HTTP probe, email auth deliverability audit, website AI-readiness audit, x402 endpoint auditor, DeFi chain TVL rankings, website tech stack fingerprinting, Base smart contract & proxy ABI inspection, live multi-chain DEX quotes & liquidity, SSL/TLS & Certificate Transparency audits). 32 live utilities paid in USDC on Base via x402 v2. MCP server at " +
         origin +
         "/mcp",
     },
@@ -737,6 +772,42 @@ export function buildOpenApi(origin: string) {
         }),
         post: op("auditSslTlsPost", "sslAudit", sslAudit, jsonBody({ type: "object", properties: { domain: { type: "string" } }, required: ["domain"] })),
       },
+      "/api/whois-rdap": {
+        get: op("lookupDomainRdap", "whoisRdap", whoisRdap, {
+          parameters: [
+            { name: "domain", in: "query", required: true, description: "Domain name or URL to look up via RDAP", schema: { type: "string" } },
+          ],
+        }),
+        post: op("lookupDomainRdapPost", "whoisRdap", whoisRdap, jsonBody({ type: "object", properties: { domain: { type: "string" } }, required: ["domain"] })),
+      },
+      "/api/full-site-audit": {
+        get: op("runFullSiteAudit", "fullSiteAudit", { type: "object", properties: { domain: { type: "string" }, overallScore: { type: "integer" }, grade: { type: "string" } }, required: ["domain", "overallScore", "grade"] }, {
+          parameters: [urlParam],
+        }),
+        post: op("runFullSiteAuditPost", "fullSiteAudit", { type: "object", properties: { domain: { type: "string" }, overallScore: { type: "integer" }, grade: { type: "string" } }, required: ["domain", "overallScore", "grade"] }, jsonBody({ type: "object", properties: { url: { type: "string" } }, required: ["url"] })),
+      },
+      "/api/wallet-forensics": {
+        get: op("runWalletForensics", "walletForensics", { type: "object", properties: { address: { type: "string" }, trustScore: { type: "integer" } }, required: ["address", "trustScore"] }, {
+          parameters: [{ name: "address", in: "query", required: true, description: "Base 0x address or .eth ENS name", schema: { type: "string" } }],
+        }),
+        post: op("runWalletForensicsPost", "walletForensics", { type: "object", properties: { address: { type: "string" }, trustScore: { type: "integer" } }, required: ["address", "trustScore"] }, jsonBody({ type: "object", properties: { address: { type: "string" } }, required: ["address"] })),
+      },
+      "/api/deep-repo-audit": {
+        get: op("runDeepRepoAudit", "deepRepoAudit", { type: "object", properties: { repo: { type: "string" }, overallScore: { type: "integer" }, verdict: { type: "string" } }, required: ["repo", "overallScore", "verdict"] }, {
+          parameters: [{ name: "repo", in: "query", required: true, description: "Public GitHub repository (owner/name or URL)", schema: { type: "string" } }],
+        }),
+        post: op("runDeepRepoAuditPost", "deepRepoAudit", { type: "object", properties: { repo: { type: "string" }, overallScore: { type: "integer" }, verdict: { type: "string" } }, required: ["repo", "overallScore", "verdict"] }, jsonBody({ type: "object", properties: { repo: { type: "string" } }, required: ["repo"] })),
+      },
+      "/api/github-releases": {
+        get: op("getGithubReleases", "githubReleases", githubReleases, {
+          parameters: [
+            { name: "repo", in: "query", required: true, description: "Public GitHub repository as owner/name or URL", schema: { type: "string" } },
+            { name: "limit", in: "query", required: false, description: "Max releases to return (1-15, default 5)", schema: { type: "integer", minimum: 1, maximum: 15 } },
+            { name: "includePrereleases", in: "query", required: false, description: "Include prereleases (default false)", schema: { type: "boolean" } },
+          ],
+        }),
+        post: op("getGithubReleasesPost", "githubReleases", githubReleases, jsonBody({ type: "object", properties: { repo: { type: "string" }, limit: { type: "integer", minimum: 1, maximum: 15 }, includePrereleases: { type: "boolean" } }, required: ["repo"] })),
+      },
     },
   };
 }
@@ -773,29 +844,34 @@ export function buildLlmsTxt(origin: string, payTo?: string): string {
     { path: "/api/contract-info", methods: "GET, POST", key: "contractInfo", mcp: "inspect_base_contract" },
     { path: "/api/dex-quote", methods: "GET, POST", key: "dexQuote", mcp: "get_dex_quote" },
     { path: "/api/ssl-audit", methods: "GET, POST", key: "sslAudit", mcp: "audit_ssl_tls" },
+    { path: "/api/whois-rdap", methods: "GET, POST", key: "whoisRdap", mcp: "whois_rdap_lookup" },
+    { path: "/api/github-releases", methods: "GET, POST", key: "githubReleases", mcp: "get_github_releases" },
+    { path: "/api/full-site-audit", methods: "GET, POST", key: "fullSiteAudit", mcp: "full_site_audit" },
+    { path: "/api/wallet-forensics", methods: "GET, POST", key: "walletForensics", mcp: "wallet_forensics" },
+    { path: "/api/deep-repo-audit", methods: "GET, POST", key: "deepRepoAudit", mcp: "deep_repo_audit" },
   ];
 
   const lines = [
     "# Agent Utils x402 API",
     "",
-    "> Pay-per-request micro-API and Streamable HTTP MCP server for AI agents. 30 live utilities paid per call in USDC on Base (eip155:8453) via x402 v2. Zero API keys, zero signup, instant EIP-3009 settlement.",
+    "> Pay-per-request micro-API and Streamable HTTP MCP server for AI agents. 35 live utilities (including 3 premium composite reports at $0.08–$0.15) paid per call in USDC on Base (eip155:8453) via x402 v2. Zero API keys, zero signup, instant EIP-3009 settlement.",
     "",
     "## Payment & Protocol",
     "- Protocol: x402 v2 (HTTP 402 + base64 PAYMENT-REQUIRED / PAYMENT-SIGNATURE / PAYMENT-RESPONSE headers)",
     "- Network: Base Mainnet (eip155:8453)",
     "- Asset: USDC (0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913)",
     ...(payTo ? [`- PayTo: ${payTo}`] : []),
-    "- Price range: $0.002 to $0.015 USDC per request",
+    "- Price range: $0.002 to $0.15 USDC per request (premium composite reports: $0.08–$0.15)",
     `- MCP Endpoint (Streamable HTTP JSON-RPC 2.0): ${origin}/mcp (tools/list is free; tools/call uses x402 v2)`,
     "",
     "## Discovery",
     `- [OpenAPI 3.1 Specification](${origin}/openapi.json): Full machine-readable schema with x-payment-info`,
-    `- [x402 Well-Known Manifest](${origin}/.well-known/x402): List of all 30 paid resource URLs`,
-    `- [A2A Agent Card](${origin}/.well-known/agent.json): Agent2Agent discovery card listing all 30 skills & x402 v2 payment metadata`,
+    `- [x402 Well-Known Manifest](${origin}/.well-known/x402): List of all 35 paid resource URLs`,
+    `- [A2A Agent Card](${origin}/.well-known/agent.json): Agent2Agent discovery card listing all 35 skills & x402 v2 payment metadata`,
     `- [Service Overview](${origin}/): JSON/HTML catalog of all endpoints`,
     `- [Healthcheck](${origin}/health): Free live status check`,
     "",
-    "## Paid Endpoints (30 Tools)",
+    "## Paid Endpoints (35 Tools)",
     ...endpoints.map((ep) => {
       const cfg = PAID_ROUTES[ep.key];
       return `- [${ep.path}](${origin}${ep.path}) (${ep.methods}, ${cfg.priceUsd} USDC, MCP: \`${ep.mcp}\`): ${cfg.description}`;
@@ -866,13 +942,18 @@ const CATALOG_TOOLS: Array<{ path: string; mcp: string; key: keyof typeof PAID_R
   { path: "/api/contract-info", mcp: "inspect_base_contract", key: "contractInfo", short: "Base smart contract bytecode, EIP-1967 proxy, ERC-20/721 & Blockscout ABI inspector" },
   { path: "/api/dex-quote", mcp: "get_dex_quote", key: "dexQuote", short: "Live multi-chain DEX price, USD liquidity, volume & txns quote via DexScreener" },
   { path: "/api/ssl-audit", mcp: "audit_ssl_tls", key: "sslAudit", short: "SSL/TLS, HSTS, HTTP->HTTPS redirect & crt.sh Certificate Transparency audit" },
+  { path: "/api/whois-rdap", mcp: "whois_rdap_lookup", key: "whoisRdap", short: "Authoritative WHOIS/RDAP domain registration, registrar, expiry & DNSSEC lookup" },
+  { path: "/api/github-releases", mcp: "get_github_releases", key: "githubReleases", short: "GitHub repository release history, latest tag & release cadence" },
+  { path: "/api/full-site-audit", mcp: "full_site_audit", key: "fullSiteAudit", short: "[Premium] Full site audit: HTTP, SSL, security, DNS/email, stack, SEO & AI readiness" },
+  { path: "/api/wallet-forensics", mcp: "wallet_forensics", key: "walletForensics", short: "[Premium] Base wallet forensics: balances, USD value, tx history, counterparties & trust score" },
+  { path: "/api/deep-repo-audit", mcp: "deep_repo_audit", key: "deepRepoAudit", short: "[Premium] Deep GitHub repo & supply-chain audit: health, releases, CI, security & MCP/x402 signals" },
 ];
 
 export function buildAgentCard(origin: string, payTo?: string) {
   return {
     name: "Agent Utils x402 API & MCP",
     description:
-      "Pay-per-request micro-API and Streamable HTTP MCP server offering 30 live web, security, developer, and Base/DeFi utilities paid in USDC on Base (eip155:8453) via x402 v2. Zero API keys or signup required.",
+      "Pay-per-request micro-API and Streamable HTTP MCP server offering 32 live web, security, developer, and Base/DeFi utilities paid in USDC on Base (eip155:8453) via x402 v2. Zero API keys or signup required.",
     url: origin,
     version: OPENAPI_VERSION,
     protocolVersion: "0.2.0",
@@ -915,10 +996,17 @@ export function buildAgentCard(origin: string, payTo?: string) {
 export function buildLandingHtml(origin: string, service: string, network: string, payTo?: string): string {
   const mcpUrl = `${origin}/mcp`;
   const mcpSnippet = JSON.stringify({ mcpServers: { "agent-utils-x402": { url: mcpUrl } } }, null, 2);
-  const rows = CATALOG_TOOLS.map(
-    (t) =>
-      `<tr><td><code>${t.path}</code></td><td><code>${t.mcp}</code></td><td class="p">${PAID_ROUTES[t.key].priceUsd}</td><td>${t.short}</td></tr>`
-  ).join("");
+  const premiumTools = CATALOG_TOOLS.filter((t) => PAID_ROUTES[t.key].tags?.includes("premium"));
+  const standardTools = CATALOG_TOOLS.filter((t) => !PAID_ROUTES[t.key].tags?.includes("premium"));
+  const mkRows = (list: typeof CATALOG_TOOLS) =>
+    list
+      .map(
+        (t) =>
+          `<tr><td><code>${t.path}</code></td><td><code>${t.mcp}</code></td><td class="p">${PAID_ROUTES[t.key].priceUsd}</td><td>${t.short}</td></tr>`
+      )
+      .join("");
+  const premiumRows = mkRows(premiumTools);
+  const rows = mkRows(standardTools);
   const x402ScanUrl = `https://www.x402scan.com/server?url=${encodeURIComponent(origin)}`;
   const settledUrl = payTo ? `https://settled.tools/?wallet=${encodeURIComponent(payTo)}` : "https://settled.tools";
   return `<!doctype html>
@@ -951,11 +1039,11 @@ a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
 <body>
 <main>
 <h1>${service}</h1>
-<p class="sub">Pay-Per-Request Micro-API &amp; MCP Server (Base USDC via x402 v2) — 30 live utilities for AI agents &amp; developers.</p>
+<p class="sub">Pay-Per-Request Micro-API &amp; MCP Server (Base USDC via x402 v2) — 35 live utilities for AI agents &amp; developers, including 3 Premium Deep-Dive Composite Reports ($0.08–$0.15 USDC).</p>
 <div class="badges">
 <span class="b live">&#9679; LIVE</span>
 <span class="b">0 API Keys Needed</span>
-<span class="b">30 Tools ($0.002–$0.015)</span>
+<span class="b">35 Tools ($0.002–$0.15)</span>
 <span class="b">Network: ${network}</span>
 <span class="b">Streamable HTTP MCP</span>
 </div>
@@ -963,6 +1051,12 @@ a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
 <strong>1-Click MCP Config (Cursor / Claude Desktop)</strong>
 <pre><code>${mcpSnippet}</code></pre>
 </section>
+<h2>Premium Deep-Dive / Composite Reports ($0.08 – $0.15 USDC)</h2>
+<table>
+<thead><tr><th>Endpoint</th><th>MCP Tool</th><th>Price (USDC)</th><th>Description</th></tr></thead>
+<tbody>${premiumRows}</tbody>
+</table>
+<h2>Standard Agent Utilities ($0.002 – $0.015 USDC)</h2>
 <table>
 <thead><tr><th>Endpoint</th><th>MCP Tool</th><th>Price (USDC)</th><th>Description</th></tr></thead>
 <tbody>${rows}</tbody>

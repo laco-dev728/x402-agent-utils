@@ -43,6 +43,11 @@ import { detectTechStack } from "./tools/techStack";
 import { inspectBaseContract } from "./tools/contractInfo";
 import { getDexQuote } from "./tools/dexQuote";
 import { auditSslTls } from "./tools/sslAudit";
+import { lookupDomainRdap } from "./tools/whoisRdap";
+import { getGithubReleases } from "./tools/githubReleases";
+import { runFullSiteAudit } from "./tools/fullSiteAudit";
+import { runWalletForensics } from "./tools/walletForensics";
+import { runDeepRepoAudit } from "./tools/deepRepoAudit";
 import { SsrfError } from "./ssrf";
 
 interface JsonRpcRequest {
@@ -471,6 +476,68 @@ const MCP_TOOLS = [
     },
     annotations: { priceUsd: PAID_ROUTES.sslAudit.priceUsd, x402Version: 2 },
   },
+  {
+    name: "whois_rdap_lookup",
+    description: `${PAID_ROUTES.whoisRdap.description} Price: ${PAID_ROUTES.whoisRdap.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        domain: { type: "string", description: "Domain name or URL to look up via RDAP (e.g. example.com)" },
+      },
+      required: ["domain"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.whoisRdap.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "get_github_releases",
+    description: `${PAID_ROUTES.githubReleases.description} Price: ${PAID_ROUTES.githubReleases.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        repo: { type: "string", description: "Public GitHub repository as \"owner/name\" or https://github.com/owner/name" },
+        limit: { type: "integer", description: "Max releases to return (1-15, default 5)", minimum: 1, maximum: 15 },
+        includePrereleases: { type: "boolean", description: "Include prereleases (default false)" },
+      },
+      required: ["repo"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.githubReleases.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "full_site_audit",
+    description: `${PAID_ROUTES.fullSiteAudit.description} Price: ${PAID_ROUTES.fullSiteAudit.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: { type: "string", description: "Public http(s) URL or domain to audit (e.g. https://example.com)" },
+      },
+      required: ["url"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.fullSiteAudit.priceUsd, x402Version: 2, tier: "premium" },
+  },
+  {
+    name: "wallet_forensics",
+    description: `${PAID_ROUTES.walletForensics.description} Price: ${PAID_ROUTES.walletForensics.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        address: { type: "string", description: "Base mainnet 0x address or .eth ENS name" },
+      },
+      required: ["address"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.walletForensics.priceUsd, x402Version: 2, tier: "premium" },
+  },
+  {
+    name: "deep_repo_audit",
+    description: `${PAID_ROUTES.deepRepoAudit.description} Price: ${PAID_ROUTES.deepRepoAudit.priceUsd} USDC on Base (x402 v2).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        repo: { type: "string", description: 'Public GitHub repository as "owner/name" or https://github.com/owner/name' },
+      },
+      required: ["repo"],
+    },
+    annotations: { priceUsd: PAID_ROUTES.deepRepoAudit.priceUsd, x402Version: 2, tier: "premium" },
+  },
 ] as const;
 
 const TOOL_ROUTE_MAP: Record<string, PaidRouteConfig> = {
@@ -504,6 +571,11 @@ const TOOL_ROUTE_MAP: Record<string, PaidRouteConfig> = {
   inspect_base_contract: PAID_ROUTES.contractInfo,
   get_dex_quote: PAID_ROUTES.dexQuote,
   audit_ssl_tls: PAID_ROUTES.sslAudit,
+  whois_rdap_lookup: PAID_ROUTES.whoisRdap,
+  get_github_releases: PAID_ROUTES.githubReleases,
+  full_site_audit: PAID_ROUTES.fullSiteAudit,
+  wallet_forensics: PAID_ROUTES.walletForensics,
+  deep_repo_audit: PAID_ROUTES.deepRepoAudit,
 };
 
 function rpcResult(id: string | number | null | undefined, result: unknown) {
@@ -545,7 +617,7 @@ export async function handleMcpRequest(
         capabilities: { tools: { listChanged: false } },
         serverInfo: {
           name: c.env.SERVICE_NAME || "Agent Utils x402 API",
-          version: "1.8.0",
+          version: "2.0.0",
         },
       })
     );
@@ -818,6 +890,36 @@ export async function handleMcpRequest(
           return c.json(rpcError(req.id, -32602, 'Missing required argument "domain"'), 400);
         }
         toolOutput = await auditSslTls({ domain });
+      } else if (toolName === "whois_rdap_lookup") {
+        const domain = typeof args.domain === "string" ? args.domain : "";
+        if (!domain.trim()) {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "domain"'), 400);
+        }
+        toolOutput = await lookupDomainRdap({ domain });
+      } else if (toolName === "get_github_releases") {
+        const repo = typeof args.repo === "string" ? args.repo : "";
+        if (!repo.trim()) {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "repo"'), 400);
+        }
+        toolOutput = await getGithubReleases({ repo, limit: args.limit, includePrereleases: args.includePrereleases });
+      } else if (toolName === "full_site_audit") {
+        const url = typeof args.url === "string" ? args.url : "";
+        if (!url.trim()) {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "url"'), 400);
+        }
+        toolOutput = await runFullSiteAudit({ url });
+      } else if (toolName === "wallet_forensics") {
+        const address = typeof args.address === "string" ? args.address : "";
+        if (!address.trim()) {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "address"'), 400);
+        }
+        toolOutput = await runWalletForensics({ address });
+      } else if (toolName === "deep_repo_audit") {
+        const repo = typeof args.repo === "string" ? args.repo : "";
+        if (!repo.trim()) {
+          return c.json(rpcError(req.id, -32602, 'Missing required argument "repo"'), 400);
+        }
+        toolOutput = await runDeepRepoAudit({ repo });
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Tool execution failed";

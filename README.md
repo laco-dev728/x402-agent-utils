@@ -2,7 +2,7 @@
 
 [![x402-agent-utils MCP server](https://glama.ai/mcp/servers/laco-dev728/x402-agent-utils/badges/score.svg)](https://glama.ai/mcp/servers/laco-dev728/x402-agent-utils)
 
-30 pay-per-request utilities for AI agents — exposed as both **REST API (x402 v2)** and **Streamable HTTP MCP Server** on Cloudflare Workers, settled per request in **USDC on Base** (`eip155:8453`). Zero API keys, zero subscriptions, zero sign-up.
+35 pay-per-request utilities (including 3 premium composite audits at $0.08–$0.15) for AI agents — exposed as both **REST API (x402 v2)** and **Streamable HTTP MCP Server** on Cloudflare Workers, settled per request in **USDC on Base** (`eip155:8453`). Zero API keys, zero subscriptions, zero sign-up.
 
 - **Live API & Docs:** https://x402-agent-utils.quantmesh.workers.dev
 - **Remote MCP Endpoint (Streamable HTTP):** `https://x402-agent-utils.quantmesh.workers.dev/mcp`
@@ -27,46 +27,51 @@
 
 ### Glama MCP Directory
 
-Browse all 30 tools, inspect the quality score, or connect directly via Glama:
+Browse all 35 tools, inspect the quality score, or connect directly via Glama:
 
 - **Glama Server Listing:** [laco-dev728/x402-agent-utils](https://glama.ai/mcp/servers/laco-dev728/x402-agent-utils)
 
-## Available Tools (30)
+## Available Tools (35)
 
-All 30 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unpaid requests return standard **HTTP 402 Payment Required** with x402 v2 `PAYMENT-REQUIRED` headers.
+All 35 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unpaid requests return standard **HTTP 402 Payment Required** with x402 v2 `PAYMENT-REQUIRED` headers. Prices range from $0.002 to $0.15 USDC per call.
 
-| Endpoint | Price (Base USDC) | Description |
-| --- | --- | --- |
-| `/api/md` | $0.003 | Fetch any public web page URL and convert its HTML into clean, compact Markdown without scripts, styles, navigation, or boilerplate |
-| `/api/page-meta` | $0.002 | Structured metadata from a public web page URL: title, description, OpenGraph tags, Twitter cards, canonical URL, language, favicon, and resolved links |
-| `/api/validate` | $0.002 | Deterministic validation of IBAN bank numbers (MOD-97 + country length), EAN/UPC barcodes (GS1 check digit), email addresses (syntax + optional MX DNS check), or JSON payloads against a JSON Schema |
-| `/api/dns` | $0.002 | Look up DNS records (A, AAAA, MX, TXT, CNAME, NS) and inspect SPF and DMARC email authentication policies for any domain via Cloudflare DNS-over-HTTPS |
-| `/api/mcp-audit` | $0.015 | Perform a pre-install security audit of an npm or MCP server package, inspecting lifecycle scripts, suspicious shell patterns, dependency surface, license, repository, and maintainers |
-| `/api/web-security` | $0.008 | Audit a website's security posture including HTTPS enforcement, redirect chain, HTTP security headers (HSTS, CSP, X-Frame-Options, etc.), robots.txt, sitemap.xml, and SPF/DMARC/CAA DNS records |
-| `/api/extract-data` | $0.005 | Deterministically extract structured data from any public web page including JSON-LD / Schema.org blocks, HTML tables as JSON, RSS/Atom feeds, public emails, and social profile links |
-| `/api/base-peek` | $0.005 | A fast on-chain lookup on Base mainnet (eip155:8453) for an address (ETH balance, USDC balance, EOA vs contract, nonce) or a transaction hash (status, from, to, value, block, gas used) |
-| `/api/token-safety` | $0.015 | A real-time EVM/Base token security and rug-pull check (honeypot, buy/sell tax, mintable, proxy, blacklist, owner privileges, DEX liquidity, 24h volume, and 0-100 risk score) across Base, Ethereum, Arbitrum, Optimism, Polygon, and BSC |
-| `/api/gas-quote` | $0.005 | Live multi-chain EVM gas prices (baseFee, priorityFee, recommendedMaxFee in gwei) and exact USD transaction cost estimates for ETH transfer, ERC-20 transfer, DEX swap, NFT mint, or a custom gasLimit on Base, Ethereum, Arbitrum, Optimism, Polygon, or all chains at once |
-| `/api/github-audit` | $0.010 | A health, maintenance, and governance audit of any public GitHub repository (stars, forks, open issues ratio, license, SECURITY.md, README, Code of Conduct, staleness, and 0-100 score/grade) before adopting a dependency |
-| `/api/openapi-lint` | $0.005 | Lint and score an OpenAPI 3.x JSON specification (by URL or inline JSON) for schema quality, operationIds, error responses, and AI-agent / x402 payment readiness |
-| `/api/sitemap-crawl` | $0.005 | Discover a website's robots.txt crawl rules, sitemap index files, and structured page URLs (with lastmod, priority, changefreq) before scraping or indexing |
-| `/api/page-diff` | $0.005 | A fast line-level diff, similarity score, added/removed lines, and concise hunks between two text/markdown/JSON snapshots or two live public web page URLs |
-| `/api/rss-digest` | $0.003 | Fetch any public RSS 2.0 or Atom feed URL and parse it into clean, structured JSON with feed metadata and HTML-stripped item summaries |
-| `/api/base-tx-decode` | $0.005 | Decode a Base mainnet transaction hash into status, gas fee in ETH and USD, 4-byte method selector name, and human-readable ERC-20 Transfer/Approval events including Base USDC |
-| `/api/ens-resolve` | $0.003 | Forward or reverse resolution for Ethereum ENS (.eth) names, Base Basenames (.base.eth), or 0x EVM addresses with avatar metadata |
-| `/api/domain-intel` | $0.008 | A complete domain intelligence report combining Cloudflare DNS (A, AAAA, NS, MX, TXT, DNSSEC), email authentication score (SPF/DMARC), authoritative RDAP registration age/registrar/expiry, and risk flags |
-| `/api/jwt-inspect` | $0.002 | Safely decode a JWT header and payload via POST, check alg security (e.g. alg:none), evaluate exp/nbf/iat expiration timing, and score token hygiene without leaking tokens in URLs |
-| `/api/cron-explain` | $0.002 | Validate a 5-field cron expression (or @macro), translate it into plain English, flag high-frequency pitfalls, and calculate the next exact UTC execution timestamps |
-| `/api/base-balances` | $0.004 | A single-call Base mainnet portfolio check: returns ETH plus top ERC-20 token balances (USDC, WETH, cbBTC, DAI, USDbC) with USD values, gas readiness, and x402 USDC readiness |
-| `/api/http-probe` | $0.003 | Probe any public HTTP/HTTPS endpoint for live status, latency, full redirect chain (up to 5 SSRF-checked hops), CORS, rate-limit headers, caching, and x402 payment detection |
-| `/api/email-auth` | $0.010 | A full email deliverability and spoofing security audit for any domain via DNS-over-HTTPS: MX provider detection, deep SPF lookup count (RFC 7208 10-lookup check) and all-policy, DMARC policy/enforcement/reporting, common + custom DKIM selector detection, MTA-STS, TLS-RPT, BIMI, plus 0-100 score, grade, spoofing risk, and actionable fixes |
-| `/api/ai-readiness` | $0.012 | Audit any website's AI-agent and LLM readiness: parses robots.txt rules for 10 major AI crawlers (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, GrokBot, etc.), checks /llms.txt, /llms-full.txt, /sitemap.xml, /.well-known/x402, /.well-known/agent.json, and homepage JSON-LD/OpenGraph/semantic HTML, returning a 0-100 score, grade, and prioritized recommendations |
-| `/api/x402-audit` | $0.012 | Audit any x402 pay-per-request endpoint before paying or listing it: probes HTTP 402 latency, decodes x402 v2 PAYMENT-REQUIRED header or v1 JSON body, validates network/asset/payTo/scheme/amount, bazaar schema, description quality, /.well-known/x402 and /openapi.json, returning a 0-100 score, grade, issues, and recommendations |
-| `/api/chain-tvl` | $0.005 | Live DeFi Total Value Locked (TVL) rankings and market share across blockchains (Ethereum, Base, Solana, Arbitrum, BSC, etc.) from DefiLlama, with optional chain lookup, minTvlUsd filter, and top-N leaderboard |
-| `/api/tech-stack` | $0.008 | Fingerprint a public website's technology stack from HTTP headers and HTML: CDN/hosting (Cloudflare, Vercel, Netlify, Fastly, AWS CloudFront), frontend frameworks (Next.js, Nuxt, Astro, React, Vue, Tailwind), CMS/e-commerce (WordPress, Shopify, Webflow, Stripe), and analytics/tag managers |
-| `/api/contract-info` | $0.008 | Inspect any Base mainnet (eip155:8453) smart contract or EOA address: bytecode size & hash, EIP-1967/EIP-1167 upgradeable proxy & implementation slots, ERC-20/ERC-721/ERC-1155 token standard & supply metadata, plus Blockscout verification status and top read/write ABI functions |
-| `/api/dex-quote` | $0.005 | Live multi-chain DEX price, USD liquidity, 24h volume, FDV/market cap, and buy/sell activity for any token address (Base, Ethereum, Arbitrum, Solana) or ticker/name via DexScreener |
-| `/api/ssl-audit` | $0.006 | Audit a public domain's SSL/TLS posture: live HTTPS reachability, HTTP-to-HTTPS redirect, HSTS (max-age, includeSubDomains, preload), CSP/X-Frame-Options, Certificate Transparency (crt.sh) leaf cert expiry/SANs/wildcard, and a 0-100 A-F grade |
+| Endpoint | MCP tool | Price (Base USDC) | Description |
+| --- | --- | --- | --- |
+| `/api/md` | `fetch_markdown` | $0.003 | Fetch any public web page URL and convert its HTML into clean, compact Markdown without scripts, styles, navigation, or boilerplate |
+| `/api/page-meta` | `extract_page_meta` | $0.002 | Structured metadata from a public web page URL: title, description, OpenGraph tags, Twitter cards, canonical URL, language, favicon, and resolved links |
+| `/api/validate` | `validate_data` | $0.002 | Deterministic validation of IBAN bank numbers (MOD-97 + country length), EAN/UPC barcodes (GS1 check digit), email addresses (syntax + optional MX DNS check), or JSON payloads against a JSON Schema |
+| `/api/dns` | `dns_lookup` | $0.002 | Look up DNS records (A, AAAA, MX, TXT, CNAME, NS) and inspect SPF and DMARC email authentication policies for any domain via Cloudflare DNS-over-HTTPS |
+| `/api/mcp-audit` | `audit_mcp_package` | $0.015 | Perform a pre-install security audit of an npm or MCP server package, inspecting lifecycle scripts, suspicious shell patterns, dependency surface, license, repository, and maintainers |
+| `/api/web-security` | `audit_web_security` | $0.008 | Audit a website's security posture including HTTPS enforcement, redirect chain, HTTP security headers (HSTS, CSP, X-Frame-Options, etc.), robots.txt, sitemap.xml, and SPF/DMARC/CAA DNS records |
+| `/api/extract-data` | `extract_structured_data` | $0.005 | Deterministically extract structured data from any public web page including JSON-LD / Schema.org blocks, HTML tables as JSON, RSS/Atom feeds, public emails, and social profile links |
+| `/api/base-peek` | `peek_base_onchain` | $0.005 | A fast on-chain lookup on Base mainnet (eip155:8453) for an address (ETH balance, USDC balance, EOA vs contract, nonce) or a transaction hash (status, from, to, value, block, gas used) |
+| `/api/token-safety` | `check_token_safety` | $0.015 | A real-time EVM/Base token security and rug-pull check (honeypot, buy/sell tax, mintable, proxy, blacklist, owner privileges, DEX liquidity, 24h volume, and 0-100 risk score) across Base, Ethereum, Arbitrum, Optimism, Polygon, and BSC |
+| `/api/gas-quote` | `estimate_gas_quote` | $0.005 | Live multi-chain EVM gas prices (baseFee, priorityFee, recommendedMaxFee in gwei) and exact USD transaction cost estimates for ETH transfer, ERC-20 transfer, DEX swap, NFT mint, or a custom gasLimit on Base, Ethereum, Arbitrum, Optimism, Polygon, or all chains at once |
+| `/api/github-audit` | `audit_github_repo` | $0.010 | A health, maintenance, and governance audit of any public GitHub repository (stars, forks, open issues ratio, license, SECURITY.md, README, Code of Conduct, staleness, and 0-100 score/grade) before adopting a dependency |
+| `/api/openapi-lint` | `lint_openapi_spec` | $0.005 | Lint and score an OpenAPI 3.x JSON specification (by URL or inline JSON) for schema quality, operationIds, error responses, and AI-agent / x402 payment readiness |
+| `/api/sitemap-crawl` | `crawl_sitemap` | $0.005 | Discover a website's robots.txt crawl rules, sitemap index files, and structured page URLs (with lastmod, priority, changefreq) before scraping or indexing |
+| `/api/page-diff` | `diff_pages` | $0.005 | A fast line-level diff, similarity score, added/removed lines, and concise hunks between two text/markdown/JSON snapshots or two live public web page URLs |
+| `/api/rss-digest` | `parse_rss_feed` | $0.003 | Fetch any public RSS 2.0 or Atom feed URL and parse it into clean, structured JSON with feed metadata and HTML-stripped item summaries |
+| `/api/base-tx-decode` | `decode_base_tx` | $0.005 | Decode a Base mainnet transaction hash into status, gas fee in ETH and USD, 4-byte method selector name, and human-readable ERC-20 Transfer/Approval events including Base USDC |
+| `/api/ens-resolve` | `resolve_ens_name` | $0.003 | Forward or reverse resolution for Ethereum ENS (.eth) names, Base Basenames (.base.eth), or 0x EVM addresses with avatar metadata |
+| `/api/domain-intel` | `inspect_domain_intel` | $0.008 | A complete domain intelligence report combining Cloudflare DNS (A, AAAA, NS, MX, TXT, DNSSEC), email authentication score (SPF/DMARC), authoritative RDAP registration age/registrar/expiry, and risk flags |
+| `/api/jwt-inspect` | `inspect_jwt` | $0.002 | Safely decode a JWT header and payload via POST, check alg security (e.g. alg:none), evaluate exp/nbf/iat expiration timing, and score token hygiene without leaking tokens in URLs |
+| `/api/cron-explain` | `explain_cron` | $0.002 | Validate a 5-field cron expression (or @macro), translate it into plain English, flag high-frequency pitfalls, and calculate the next exact UTC execution timestamps |
+| `/api/base-balances` | `check_base_balances` | $0.004 | A single-call Base mainnet portfolio check: returns ETH plus top ERC-20 token balances (USDC, WETH, cbBTC, DAI, USDbC) with USD values, gas readiness, and x402 USDC readiness |
+| `/api/http-probe` | `probe_http_endpoint` | $0.003 | Probe any public HTTP/HTTPS endpoint for live status, latency, full redirect chain (up to 5 SSRF-checked hops), CORS, rate-limit headers, caching, and x402 payment detection |
+| `/api/email-auth` | `audit_email_auth` | $0.010 | A full email deliverability and spoofing security audit for any domain via DNS-over-HTTPS: MX provider detection, deep SPF lookup count (RFC 7208 10-lookup check) and all-policy, DMARC policy/enforcement/reporting, common + custom DKIM selector detection, MTA-STS, TLS-RPT, BIMI, plus 0-100 score, grade, spoofing risk, and actionable fixes |
+| `/api/ai-readiness` | `audit_ai_readiness` | $0.012 | Audit any website's AI-agent and LLM readiness: parses robots.txt rules for 10 major AI crawlers (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, GrokBot, etc.), checks /llms.txt, /llms-full.txt, /sitemap.xml, /.well-known/x402, /.well-known/agent.json, and homepage JSON-LD/OpenGraph/semantic HTML, returning a 0-100 score, grade, and prioritized recommendations |
+| `/api/x402-audit` | `audit_x402_endpoint` | $0.012 | Audit any x402 pay-per-request endpoint before paying or listing it: probes HTTP 402 latency, decodes x402 v2 PAYMENT-REQUIRED header or v1 JSON body, validates network/asset/payTo/scheme/amount, bazaar schema, description quality, /.well-known/x402 and /openapi.json, returning a 0-100 score, grade, issues, and recommendations |
+| `/api/chain-tvl` | `get_chain_tvl` | $0.005 | Live DeFi Total Value Locked (TVL) rankings and market share across blockchains (Ethereum, Base, Solana, Arbitrum, BSC, etc.) from DefiLlama, with optional chain lookup, minTvlUsd filter, and top-N leaderboard |
+| `/api/tech-stack` | `detect_tech_stack` | $0.008 | Fingerprint a public website's technology stack from HTTP headers and HTML: CDN/hosting (Cloudflare, Vercel, Netlify, Fastly, AWS CloudFront), frontend frameworks (Next.js, Nuxt, Astro, React, Vue, Tailwind), CMS/ecommerce (WordPress, Shopify, Webflow, Stripe), and analytics/tag managers (GA4, GTM, PostHog, Plausible) |
+| `/api/contract-info` | `inspect_base_contract` | $0.008 | Inspect any Base mainnet (eip155:8453) smart contract or EOA address: bytecode size & hash, EIP-1967/EIP-1167 upgradeable proxy & implementation slots, ERC-20/ERC-721/ERC-1155 token standard & supply metadata, plus Blockscout verification status and top read/write ABI functions |
+| `/api/dex-quote` | `get_dex_quote` | $0.005 | Live multi-chain DEX price, USD liquidity, 24h volume, FDV/market cap, and buy/sell activity for any token address (Base, Ethereum, Arbitrum, Solana) or ticker/name via DexScreener |
+| `/api/ssl-audit` | `audit_ssl_tls` | $0.006 | Audit a public domain's SSL/TLS posture: live HTTPS reachability, HTTP-to-HTTPS redirect, HSTS (max-age, includeSubDomains, preload), CSP/X-Frame-Options, Certificate Transparency (crt.sh) leaf cert expiry/SANs/wildcard, and a 0-100 A-F grade |
+| `/api/whois-rdap` | `whois_rdap_lookup` | $0.004 | Authoritative WHOIS/RDAP registration data for a domain: registrar and IANA ID, registration/last-changed/expiry dates, days until expiry, domain age, status codes, nameservers, DNSSEC signing and whether the domain is registered |
+| `/api/github-releases` | `get_github_releases` | $0.005 | The release history of a public GitHub repository: latest release tag, recent releases with publish dates, prerelease flags, asset counts and notes preview, plus average release cadence in days |
+| `/api/full-site-audit` | `full_site_audit` | $0.10 | A premium composite website audit: orchestrates HTTP probe, SSL/TLS audit, security headers, DNS & email auth (SPF/DMARC/DKIM), tech stack, SEO metadata, and AI readiness (robots.txt/llms.txt) into a 0-100 score, A-F grade, and prioritized action plan |
+| `/api/wallet-forensics` | `wallet_forensics` | $0.15 | Premium Base mainnet wallet forensics: resolves ENS, fetches ETH & major ERC-20 balances with live USD valuation, inspects contract/proxy status, decodes recent transactions & token transfers, classifies entity profile, and computes trust score & risk signals |
+| `/api/deep-repo-audit` | `deep_repo_audit` | $0.08 | A premium GitHub repository technical & supply-chain audit: combines repo health, release cadence & semver discipline, CI workflows, SECURITY.md/license, package.json dependency/test checks, and OpenAPI/MCP/x402/llms.txt AI-readiness signals |
 
 ## Free Discovery Endpoints
 
