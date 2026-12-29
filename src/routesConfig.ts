@@ -12,7 +12,9 @@ export const PAID_ROUTES: Record<
   | "githubReleases"
   | "fullSiteAudit"
   | "walletForensics"
-  | "deepRepoAudit",
+  | "deepRepoAudit"
+  | "dependencyVulns"
+  | "knowledgeSearch",
   PaidRouteConfig
 > = {
   md: {
@@ -2594,5 +2596,403 @@ export const PAID_ROUTES: Record<
         },
       },
     },
+  },
+
+  dependencyVulns: {
+    "priceUsd": "$0.012",
+    "amountAtomic": "12000",
+    "description": "Use when you need to check up to 20 exact software dependency versions for known security vulnerabilities, CVEs and malicious packages across npm, PyPI, Go, crates.io, Maven and other ecosystems, with fixed versions from OSV.dev.",
+    "tags": [
+      "security",
+      "vulnerabilities",
+      "cve",
+      "dependencies",
+      "npm",
+      "pypi",
+      "supply-chain"
+    ],
+    "bazaar": {
+      "info": {
+        "input": {
+          "type": "http",
+          "method": "GET",
+          "queryParams": {
+            "package": "lodash",
+            "version": "4.17.20",
+            "ecosystem": "npm"
+          }
+        },
+        "output": {
+          "type": "json",
+          "example": {
+            "verdict": "VULNERABILITIES_FOUND",
+            "checkedPackages": 1,
+            "affectedPackages": 1
+          }
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "http"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "GET",
+                  "POST"
+                ]
+              },
+              "queryParams": {
+                "type": "object",
+                "properties": {
+                  "package": {
+                    "type": "string",
+                    "description": "Single package name; requires version"
+                  },
+                  "version": {
+                    "type": "string",
+                    "description": "Exact installed version of the single package"
+                  },
+                  "ecosystem": {
+                    "type": "string",
+                    "enum": [
+                      "npm",
+                      "PyPI",
+                      "Go",
+                      "crates.io",
+                      "Maven",
+                      "RubyGems",
+                      "NuGet",
+                      "Packagist",
+                      "Pub",
+                      "Hex"
+                    ],
+                    "description": "Default package ecosystem (default npm)"
+                  },
+                  "packages": {
+                    "type": "string",
+                    "description": "Comma-separated exact packages, up to 20, e.g. lodash@4.17.20,axios@0.21.1. Alternative to package/version."
+                  }
+                }
+              },
+              "bodyType": {
+                "type": "string",
+                "enum": [
+                  "json"
+                ]
+              },
+              "body": {
+                "type": "object",
+                "properties": {
+                  "package": {
+                    "type": "string",
+                    "description": "Single package name; requires version"
+                  },
+                  "version": {
+                    "type": "string",
+                    "description": "Exact installed version of the single package"
+                  },
+                  "ecosystem": {
+                    "type": "string",
+                    "enum": [
+                      "npm",
+                      "PyPI",
+                      "Go",
+                      "crates.io",
+                      "Maven",
+                      "RubyGems",
+                      "NuGet",
+                      "Packagist",
+                      "Pub",
+                      "Hex"
+                    ],
+                    "description": "Default package ecosystem (default npm)"
+                  },
+                  "packages": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "description": "Up to 20 packages, as name@version strings or objects. Alternative to package/version.",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "string"
+                            },
+                            "ecosystem": {
+                              "type": "string",
+                              "enum": [
+                                "npm",
+                                "PyPI",
+                                "Go",
+                                "crates.io",
+                                "Maven",
+                                "RubyGems",
+                                "NuGet",
+                                "Packagist",
+                                "Pub",
+                                "Hex"
+                              ],
+                              "description": "Default package ecosystem (default npm)"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "version"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "example": {
+                "type": "object",
+                "properties": {
+                  "verdict": {
+                    "type": "string"
+                  },
+                  "checkedPackages": {
+                    "type": "integer"
+                  },
+                  "affectedPackages": {
+                    "type": "integer"
+                  },
+                  "packages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "required": [
+                  "verdict",
+                  "checkedPackages",
+                  "affectedPackages",
+                  "packages"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+
+  knowledgeSearch: {
+    "priceUsd": "$0.005",
+    "amountAtomic": "5000",
+    "description": "Use when you need cited background knowledge, technology news and scientific research on a topic: searches Wikipedia, Hacker News and arXiv in parallel and returns compact results with source links.",
+    "tags": [
+      "search",
+      "research",
+      "wikipedia",
+      "hackernews",
+      "arxiv",
+      "knowledge"
+    ],
+    "bazaar": {
+      "info": {
+        "input": {
+          "type": "http",
+          "method": "GET",
+          "queryParams": {
+            "q": "Cloudflare",
+            "limit": "3",
+            "lang": "en"
+          }
+        },
+        "output": {
+          "type": "json",
+          "example": {
+            "query": "Cloudflare",
+            "totalResults": 1
+          }
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "http"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "GET",
+                  "POST"
+                ]
+              },
+              "queryParams": {
+                "type": "object",
+                "properties": {
+                  "q": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 200,
+                    "description": "Search query, 2-200 characters"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5,
+                    "default": 3,
+                    "description": "Results per source (1-5, default 3)"
+                  },
+                  "lang": {
+                    "type": "string",
+                    "default": "en",
+                    "description": "Wikipedia language code, e.g. en, sk, de"
+                  },
+                  "sort": {
+                    "type": "string",
+                    "enum": [
+                      "relevance",
+                      "recent"
+                    ],
+                    "default": "relevance",
+                    "description": "Hacker News and arXiv sorting"
+                  },
+                  "sinceDays": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650,
+                    "description": "Only Hacker News stories and arXiv papers from the last N days"
+                  },
+                  "sources": {
+                    "type": "string",
+                    "description": "Comma-separated sources: wikipedia, hackernews, arxiv (default all)"
+                  }
+                },
+                "required": [
+                  "q"
+                ]
+              },
+              "bodyType": {
+                "type": "string",
+                "enum": [
+                  "json"
+                ]
+              },
+              "body": {
+                "type": "object",
+                "properties": {
+                  "q": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 200,
+                    "description": "Search query, 2-200 characters"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5,
+                    "default": 3,
+                    "description": "Results per source (1-5, default 3)"
+                  },
+                  "lang": {
+                    "type": "string",
+                    "default": "en",
+                    "description": "Wikipedia language code, e.g. en, sk, de"
+                  },
+                  "sort": {
+                    "type": "string",
+                    "enum": [
+                      "relevance",
+                      "recent"
+                    ],
+                    "default": "relevance",
+                    "description": "Hacker News and arXiv sorting"
+                  },
+                  "sinceDays": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650,
+                    "description": "Only Hacker News stories and arXiv papers from the last N days"
+                  },
+                  "sources": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "wikipedia",
+                        "hackernews",
+                        "arxiv"
+                      ]
+                    },
+                    "minItems": 1,
+                    "description": "Sources to search (default all)"
+                  }
+                },
+                "required": [
+                  "q"
+                ]
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "example": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  },
+                  "partial": {
+                    "type": "boolean"
+                  },
+                  "totalResults": {
+                    "type": "integer"
+                  },
+                  "results": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "required": [
+                  "query",
+                  "totalResults",
+                  "results"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
   },
 };

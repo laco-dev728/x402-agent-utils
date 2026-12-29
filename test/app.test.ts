@@ -463,7 +463,7 @@ describe("Integration tests: Paid flows, DNS DoH & MCP with mocked fetch", () =>
     const listData = (await listRes.json()) as {
       result: { tools: { name: string; description: string }[] };
     };
-    expect(listData.result.tools).toHaveLength(35);
+    expect(listData.result.tools).toHaveLength(37);
     expect(listData.result.tools.every((t) => t.description.startsWith("Use when"))).toBe(true);
 
     // tools/call without payment -> 402
@@ -550,7 +550,7 @@ describe("discovery endpoints", () => {
   it("GET /.well-known/x402 lists the 26 paid resources", async () => {
     const res = await app.request("http://localhost/.well-known/x402", {}, TEST_ENV);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ version: 1, resources: ["/api/md","/api/page-meta","/api/validate","/api/dns","/api/mcp-audit","/api/web-security","/api/extract-data","/api/base-peek","/api/token-safety","/api/gas-quote","/api/github-audit","/api/openapi-lint","/api/sitemap-crawl","/api/page-diff","/api/rss-digest","/api/base-tx-decode","/api/ens-resolve","/api/domain-intel","/api/jwt-inspect","/api/cron-explain","/api/base-balances","/api/http-probe", "/api/email-auth", "/api/ai-readiness", "/api/x402-audit", "/api/chain-tvl", "/api/tech-stack", "/api/contract-info", "/api/dex-quote", "/api/ssl-audit", "/api/whois-rdap", "/api/github-releases", "/api/full-site-audit", "/api/wallet-forensics", "/api/deep-repo-audit"].map((p) => "http://localhost" + p) });
+    expect(await res.json()).toEqual({ version: 1, resources: ["/api/md","/api/page-meta","/api/validate","/api/dns","/api/mcp-audit","/api/web-security","/api/extract-data","/api/base-peek","/api/token-safety","/api/gas-quote","/api/github-audit","/api/openapi-lint","/api/sitemap-crawl","/api/page-diff","/api/rss-digest","/api/base-tx-decode","/api/ens-resolve","/api/domain-intel","/api/jwt-inspect","/api/cron-explain","/api/base-balances","/api/http-probe", "/api/email-auth", "/api/ai-readiness", "/api/x402-audit", "/api/chain-tvl", "/api/tech-stack", "/api/contract-info", "/api/dex-quote", "/api/ssl-audit", "/api/whois-rdap", "/api/github-releases", "/api/full-site-audit", "/api/wallet-forensics", "/api/deep-repo-audit","/api/dependency-vulns","/api/knowledge-search"].map((p) => "http://localhost" + p) });
   });
 });
 
@@ -1252,14 +1252,14 @@ describe("XMA-5: Discovery (/llms.txt, /robots.txt) and 4 new paid tools (14 tot
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
     expect(data.llmsTxt).toBe("/llms.txt");
-    expect(data.endpoints).toHaveLength(36); // 32 paid + /mcp
+    expect(data.endpoints).toHaveLength(38); // 37 paid + /mcp
   });
 
   it("GET /openapi.json lists 14 paths and scores Grade A on our own openapi-lint", async () => {
     const res = await app.request("http://localhost/openapi.json", {}, TEST_ENV);
     expect(res.status).toBe(200);
     const spec = (await res.json()) as any;
-    expect(Object.keys(spec.paths)).toHaveLength(35);
+    expect(Object.keys(spec.paths)).toHaveLength(37);
     const lint = lintOpenApiSpecObject(spec, "http://localhost/openapi.json");
     expect(lint.grade).toBe("A");
     expect(lint.score).toBeGreaterThanOrEqual(90);
@@ -1637,7 +1637,7 @@ describe("XMA-6: 6 new paid tools (20 total) & discovery v1.3.0", () => {
     ]);
 
     const wk = (await wkRes.json()) as any;
-    expect(wk.resources).toHaveLength(35);
+    expect(wk.resources).toHaveLength(37);
     for (const p of [
       "/api/rss-digest",
       "/api/base-tx-decode",
@@ -1650,11 +1650,11 @@ describe("XMA-6: 6 new paid tools (20 total) & discovery v1.3.0", () => {
     }
 
     const oa = (await oaRes.json()) as any;
-    expect(oa.info.version).toBe("2.0.0");
-    expect(Object.keys(oa.paths)).toHaveLength(35);
+    expect(oa.info.version).toBe("2.1.0");
+    expect(Object.keys(oa.paths)).toHaveLength(37);
 
     const llms = await llmsRes.text();
-    expect(llms).toContain("35 live utilities");
+    expect(llms).toContain("37 live utilities");
     expect(llms).toContain("/api/rss-digest");
     expect(llms).toContain("/api/base-tx-decode");
     expect(llms).toContain("/api/ens-resolve");
@@ -1663,7 +1663,7 @@ describe("XMA-6: 6 new paid tools (20 total) & discovery v1.3.0", () => {
     expect(llms).toContain("/api/cron-explain");
 
     const mcp = (await mcpRes.json()) as any;
-    expect(mcp.result.tools).toHaveLength(35);
+    expect(mcp.result.tools).toHaveLength(37);
   });
 
   it("All 6 new endpoints enforce HTTP 402 with PAYMENT-REQUIRED header", async () => {
@@ -2129,7 +2129,7 @@ describe("XMA-7: base-balances, http-probe, HTML landing page & sitemap.xml (22 
     expect(jsonOverride.status).toBe(200);
     expect(jsonOverride.headers.get("content-type")).toContain("application/json");
     const data = (await jsonOverride.json()) as any;
-    expect(data.endpoints).toHaveLength(36); // 32 paid + /mcp
+    expect(data.endpoints).toHaveLength(38); // 37 paid + /mcp
   });
 
   it("GET /sitemap.xml and /robots.txt expose discovery URLs", async () => {
@@ -2277,7 +2277,7 @@ describe("XMA-7: base-balances, http-probe, HTML landing page & sitemap.xml (22 
     );
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
-    expect(data.result.tools).toHaveLength(35);
+    expect(data.result.tools).toHaveLength(37);
     const names = data.result.tools.map((t: any) => t.name);
     expect(names).toContain("check_base_balances");
     expect(names).toContain("probe_http_endpoint");
@@ -2466,7 +2466,7 @@ describe("XMA-8: email-auth & ai-readiness (24 tools)", () => {
     );
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
-    expect(data.result.tools).toHaveLength(35);
+    expect(data.result.tools).toHaveLength(37);
     const names = data.result.tools.map((t: any) => t.name);
     expect(names).toContain("audit_email_auth");
     expect(names).toContain("audit_ai_readiness");
@@ -2535,7 +2535,7 @@ describe("A2A agent card, x402-audit & chain-tvl (26 tools, v1.6.0)", () => {
     expect(res.headers.get("content-type")).toContain("application/json");
     const card = (await res.json()) as any;
     expect(card.name).toBe("Agent Utils x402 API & MCP");
-    expect(card.version).toBe("2.0.0");
+    expect(card.version).toBe("2.1.0");
     expect(card.protocolVersion).toBe("0.2.0");
     expect(card.url).toBe("http://localhost");
     expect(card.capabilities).toEqual({
@@ -2549,7 +2549,7 @@ describe("A2A agent card, x402-audit & chain-tvl (26 tools, v1.6.0)", () => {
     expect(card.payment.version).toBe(2);
     expect(card.payment.network).toBe("eip155:8453");
     expect(card.payment.payTo).toBe(TEST_ENV.PAY_TO_ADDRESS);
-    expect(card.skills).toHaveLength(35);
+    expect(card.skills).toHaveLength(37);
     const ids = card.skills.map((s: any) => s.id);
     expect(ids).toContain("audit_x402_endpoint");
     expect(ids).toContain("get_chain_tvl");
@@ -2577,11 +2577,11 @@ describe("A2A agent card, x402-audit & chain-tvl (26 tools, v1.6.0)", () => {
 
     const rootJson = (await rootJsonRes.json()) as any;
     expect(rootJson.agentCard).toBe("/.well-known/agent.json");
-    expect(rootJson.endpoints).toHaveLength(36);
+    expect(rootJson.endpoints).toHaveLength(38);
 
     const rootHtml = await rootHtmlRes.text();
     expect(rootHtml).toContain("/.well-known/agent.json");
-    expect(rootHtml).toContain("35 Tools");
+    expect(rootHtml).toContain("37 Tools");
 
     const llms = await llmsRes.text();
     expect(llms).toContain("/.well-known/agent.json");
@@ -2595,14 +2595,14 @@ describe("A2A agent card, x402-audit & chain-tvl (26 tools, v1.6.0)", () => {
     expect(sitemap).toContain("/.well-known/agent.json");
 
     const oa = (await oaRes.json()) as any;
-    expect(oa.info.version).toBe("2.0.0");
-    expect(Object.keys(oa.paths)).toHaveLength(35);
+    expect(oa.info.version).toBe("2.1.0");
+    expect(Object.keys(oa.paths)).toHaveLength(37);
 
     const wk = (await wkRes.json()) as any;
-    expect(wk.resources).toHaveLength(35);
+    expect(wk.resources).toHaveLength(37);
 
     const init = (await initRes.json()) as any;
-    expect(init.result.serverInfo.version).toBe("2.0.0");
+    expect(init.result.serverInfo.version).toBe("2.1.0");
   });
 
   it("GET /api/x402-audit returns 402 without payment ($0.012 / 12000)", async () => {
@@ -2751,8 +2751,8 @@ describe("v1.7.0: tech-stack & contract-info (28 tools)", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
     expect(body.status).toBe("ok");
-    expect(body.version).toBe("2.0.0");
-    expect(body.endpoints).toHaveLength(36);
+    expect(body.version).toBe("2.1.0");
+    expect(body.endpoints).toHaveLength(38);
     expect(body.endpoints).toContain("/api/tech-stack");
     expect(body.endpoints).toContain("/api/contract-info");
   });
@@ -2973,7 +2973,7 @@ describe("v1.7.0: tech-stack & contract-info (28 tools)", () => {
     expect(mcpRes.status).toBe(200);
     const mcpJson = (await mcpRes.json()) as any;
     const names = mcpJson.result.tools.map((tool: any) => tool.name);
-    expect(names).toHaveLength(35);
+    expect(names).toHaveLength(37);
     expect(names).toContain("detect_tech_stack");
     expect(names).toContain("inspect_base_contract");
   });
@@ -3247,7 +3247,7 @@ describe("v1.8.0: dex-quote & ssl-audit (30 tools)", () => {
     expect(mcpRes.status).toBe(200);
     const mcpJson = (await mcpRes.json()) as any;
     const names = mcpJson.result.tools.map((t: any) => t.name);
-    expect(names).toHaveLength(35);
+    expect(names).toHaveLength(37);
     expect(names).toContain("get_dex_quote");
     expect(names).toContain("audit_ssl_tls");
   });

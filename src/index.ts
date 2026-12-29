@@ -59,6 +59,8 @@ import {
 import { runFullSiteAudit, FullSiteAuditInputError } from "./tools/fullSiteAudit";
 import { runWalletForensics, WalletForensicsInputError } from "./tools/walletForensics";
 import { runDeepRepoAudit, DeepRepoAuditInputError } from "./tools/deepRepoAudit";
+import { scanDependencyVulns, DependencyVulnsInputError } from "./tools/dependencyVulns";
+import { searchKnowledge, KnowledgeSearchInputError } from "./tools/knowledgeSearch";
 import { handleMcpRequest } from "./mcp";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -301,10 +303,22 @@ function getOverview(env: Env) {
         description: PAID_ROUTES.deepRepoAudit.description,
       },
       {
+        path: "/api/dependency-vulns",
+        methods: ["GET", "POST"],
+        price: PAID_ROUTES.dependencyVulns.priceUsd,
+        description: PAID_ROUTES.dependencyVulns.description,
+      },
+      {
+        path: "/api/knowledge-search",
+        methods: ["GET", "POST"],
+        price: PAID_ROUTES.knowledgeSearch.priceUsd,
+        description: PAID_ROUTES.knowledgeSearch.description,
+      },
+      {
         path: "/mcp",
         methods: ["POST"],
         price: "tools/list free; tools/call $0.002-$0.15",
-        description: "Streamable HTTP MCP server (JSON-RPC 2.0) exposing all 35 tools.",
+        description: "Streamable HTTP MCP server (JSON-RPC 2.0) exposing all 37 tools.",
       },
     ],
     usage: {
@@ -398,6 +412,8 @@ app.get("/health", (c) => {
       "/api/full-site-audit",
       "/api/wallet-forensics",
       "/api/deep-repo-audit",
+      "/api/dependency-vulns",
+      "/api/knowledge-search",
       "/mcp",
     ],
   });
@@ -1386,6 +1402,50 @@ app.on(["GET", "POST"], "/api/deep-repo-audit", async (c) => {
       return c.json({ error: err.message }, 503);
     }
     return c.json({ error: err instanceof Error ? err.message : "Deep repo audit failed" }, 502);
+  }
+});
+
+// --- Paid Endpoint 36: dependencyVulns ($0.012) ---
+app.use("/api/dependency-vulns", x402Middleware(PAID_ROUTES.dependencyVulns));
+
+app.on(["GET", "POST"], "/api/dependency-vulns", async (c) => {
+  try {
+    let input: Record<string, unknown> = { ...c.req.query() };
+    if (c.req.method === "POST") {
+      const body = await c.req.json().catch(() => null);
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return c.json({ error: "POST body must be a JSON object" }, 400);
+      }
+      input = { ...input, ...body };
+    }
+    return c.json(await scanDependencyVulns(input));
+  } catch (err) {
+    if (err instanceof DependencyVulnsInputError) {
+      return c.json({ error: err.message }, 400);
+    }
+    return c.json({ error: err instanceof Error ? err.message : "Upstream service failed" }, 502);
+  }
+});
+
+// --- Paid Endpoint 37: knowledgeSearch ($0.005) ---
+app.use("/api/knowledge-search", x402Middleware(PAID_ROUTES.knowledgeSearch));
+
+app.on(["GET", "POST"], "/api/knowledge-search", async (c) => {
+  try {
+    let input: Record<string, unknown> = { ...c.req.query() };
+    if (c.req.method === "POST") {
+      const body = await c.req.json().catch(() => null);
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return c.json({ error: "POST body must be a JSON object" }, 400);
+      }
+      input = { ...input, ...body };
+    }
+    return c.json(await searchKnowledge(input));
+  } catch (err) {
+    if (err instanceof KnowledgeSearchInputError) {
+      return c.json({ error: err.message }, 400);
+    }
+    return c.json({ error: err instanceof Error ? err.message : "Upstream service failed" }, 502);
   }
 });
 

@@ -2,7 +2,7 @@
 
 [![x402-agent-utils MCP server](https://glama.ai/mcp/servers/laco-dev728/x402-agent-utils/badges/score.svg)](https://glama.ai/mcp/servers/laco-dev728/x402-agent-utils)
 
-35 pay-per-request utilities (including 3 premium composite audits at $0.08–$0.15) for AI agents — exposed as both **REST API (x402 v2)** and **Streamable HTTP MCP Server** on Cloudflare Workers, settled per request in **USDC on Base** (`eip155:8453`). Zero API keys, zero subscriptions, zero sign-up.
+37 pay-per-request utilities (including 3 premium composite audits at $0.08–$0.15) for AI agents — exposed as both **REST API (x402 v2)** and **Streamable HTTP MCP Server** on Cloudflare Workers, settled per request in **USDC on Base** (`eip155:8453`). Zero API keys, zero subscriptions, zero sign-up.
 
 - **Live API & Docs:** https://x402-agent-utils.quantmesh.workers.dev
 - **Remote MCP Endpoint (Streamable HTTP):** `https://x402-agent-utils.quantmesh.workers.dev/mcp`
@@ -27,13 +27,13 @@
 
 ### Glama MCP Directory
 
-Browse all 35 tools, inspect the quality score, or connect directly via Glama:
+Browse all 37 tools, inspect the quality score, or connect directly via Glama:
 
 - **Glama Server Listing:** [laco-dev728/x402-agent-utils](https://glama.ai/mcp/servers/laco-dev728/x402-agent-utils)
 
-## Available Tools (35)
+## Available Tools (37) — v2.1.0
 
-All 35 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unpaid requests return standard **HTTP 402 Payment Required** with x402 v2 `PAYMENT-REQUIRED` headers. Prices range from $0.002 to $0.15 USDC per call.
+All 37 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unpaid requests return standard **HTTP 402 Payment Required** with x402 v2 `PAYMENT-REQUIRED` headers. Prices range from $0.002 to $0.15 USDC per call.
 
 | Endpoint | MCP tool | Price (Base USDC) | Description |
 | --- | --- | --- | --- |
@@ -72,6 +72,8 @@ All 35 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unp
 | `/api/full-site-audit` | `full_site_audit` | $0.10 | A premium composite website audit: orchestrates HTTP probe, SSL/TLS audit, security headers, DNS & email auth (SPF/DMARC/DKIM), tech stack, SEO metadata, and AI readiness (robots.txt/llms.txt) into a 0-100 score, A-F grade, and prioritized action plan |
 | `/api/wallet-forensics` | `wallet_forensics` | $0.15 | Premium Base mainnet wallet forensics: resolves ENS, fetches ETH & major ERC-20 balances with live USD valuation, inspects contract/proxy status, decodes recent transactions & token transfers, classifies entity profile, and computes trust score & risk signals |
 | `/api/deep-repo-audit` | `deep_repo_audit` | $0.08 | A premium GitHub repository technical & supply-chain audit: combines repo health, release cadence & semver discipline, CI workflows, SECURITY.md/license, package.json dependency/test checks, and OpenAPI/MCP/x402/llms.txt AI-readiness signals |
+| `/api/dependency-vulns` | `scan_dependency_vulns` | $0.012 | Check up to 20 exact dependency versions for known vulnerabilities, CVEs and malicious packages using OSV.dev, including fixed versions (`package` + `version`, `ecosystem`, or `packages`) |
+| `/api/knowledge-search` | `search_knowledge` | $0.005 | Search Wikipedia, Hacker News and arXiv in parallel and return compact results with source links (`q`, optional `limit`, `lang`, `sort`, `sinceDays`, `sources`) |
 
 ## Free Discovery Endpoints
 

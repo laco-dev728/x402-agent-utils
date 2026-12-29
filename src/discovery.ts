@@ -36,9 +36,11 @@ const PAID_PATHS = [
   "/api/full-site-audit",
   "/api/wallet-forensics",
   "/api/deep-repo-audit",
+  "/api/dependency-vulns",
+  "/api/knowledge-search",
 ] as const;
 
-export const OPENAPI_VERSION = "2.0.0";
+export const OPENAPI_VERSION = "2.1.0";
 
 export function buildWellKnown(origin: string) {
   return { version: 1, resources: PAID_PATHS.map((p) => origin + p) };
@@ -542,7 +544,7 @@ export function buildOpenApi(origin: string) {
       title: "Agent Utils x402 API",
       version: OPENAPI_VERSION,
       description:
-        "Pay-per-request utilities for AI agents (HTML to Markdown, page metadata, validation, DNS, npm/MCP security audit, web security audit, structured data extraction, Base on-chain peek, EVM token safety & rug-check, multi-chain EVM gas quote, GitHub repository audit, OpenAPI 3.x & x402 linter, robots.txt & sitemap crawler, page & text diff, RSS/Atom feed digest, Base tx decoder, ENS/Basenames resolver, domain intelligence & RDAP, JWT security inspector, cron expression explainer, Base portfolio balances, HTTP probe, email auth deliverability audit, website AI-readiness audit, x402 endpoint auditor, DeFi chain TVL rankings, website tech stack fingerprinting, Base smart contract & proxy ABI inspection, live multi-chain DEX quotes & liquidity, SSL/TLS & Certificate Transparency audits). 32 live utilities paid in USDC on Base via x402 v2. MCP server at " +
+        "Pay-per-request utilities for AI agents (dependency vulnerability scanning, cited knowledge search, HTML to Markdown, page metadata, validation, DNS, npm/MCP security audit, web security audit, structured data extraction, Base on-chain peek, EVM token safety & rug-check, multi-chain EVM gas quote, GitHub repository audit, OpenAPI 3.x & x402 linter, robots.txt & sitemap crawler, page & text diff, RSS/Atom feed digest, Base tx decoder, ENS/Basenames resolver, domain intelligence & RDAP, JWT security inspector, cron expression explainer, Base portfolio balances, HTTP probe, email auth deliverability audit, website AI-readiness audit, x402 endpoint auditor, DeFi chain TVL rankings, website tech stack fingerprinting, Base smart contract & proxy ABI inspection, live multi-chain DEX quotes & liquidity, SSL/TLS & Certificate Transparency audits). 37 live utilities paid in USDC on Base via x402 v2. MCP server at " +
         origin +
         "/mcp",
     },
@@ -798,6 +800,14 @@ export function buildOpenApi(origin: string) {
         }),
         post: op("runDeepRepoAuditPost", "deepRepoAudit", { type: "object", properties: { repo: { type: "string" }, overallScore: { type: "integer" }, verdict: { type: "string" } }, required: ["repo", "overallScore", "verdict"] }, jsonBody({ type: "object", properties: { repo: { type: "string" } }, required: ["repo"] })),
       },
+      "/api/dependency-vulns": {
+        get: op("scanDependencyVulns", "dependencyVulns", {"type": "object", "properties": {"verdict": {"type": "string"}, "checkedPackages": {"type": "integer"}, "affectedPackages": {"type": "integer"}, "packages": {"type": "array", "items": {"type": "object"}}}, "required": ["verdict", "checkedPackages", "affectedPackages", "packages"]}, {"parameters": [{"name": "package", "in": "query", "required": false, "description": "Single package name; requires version", "schema": {"type": "string"}}, {"name": "version", "in": "query", "required": false, "description": "Exact installed version of the single package", "schema": {"type": "string"}}, {"name": "ecosystem", "in": "query", "required": false, "description": "Default package ecosystem (default npm)", "schema": {"type": "string", "enum": ["npm", "PyPI", "Go", "crates.io", "Maven", "RubyGems", "NuGet", "Packagist", "Pub", "Hex"]}}, {"name": "packages", "in": "query", "required": false, "description": "Comma-separated exact packages, up to 20, e.g. lodash@4.17.20,axios@0.21.1. Alternative to package/version.", "schema": {"type": "string"}}]}),
+        post: op("scanDependencyVulnsPost", "dependencyVulns", {"type": "object", "properties": {"verdict": {"type": "string"}, "checkedPackages": {"type": "integer"}, "affectedPackages": {"type": "integer"}, "packages": {"type": "array", "items": {"type": "object"}}}, "required": ["verdict", "checkedPackages", "affectedPackages", "packages"]}, jsonBody({"type": "object", "properties": {"package": {"type": "string", "description": "Single package name; requires version"}, "version": {"type": "string", "description": "Exact installed version of the single package"}, "ecosystem": {"type": "string", "enum": ["npm", "PyPI", "Go", "crates.io", "Maven", "RubyGems", "NuGet", "Packagist", "Pub", "Hex"], "description": "Default package ecosystem (default npm)"}, "packages": {"type": "array", "minItems": 1, "maxItems": 20, "description": "Up to 20 packages, as name@version strings or objects. Alternative to package/version.", "items": {"anyOf": [{"type": "string"}, {"type": "object", "properties": {"name": {"type": "string"}, "version": {"type": "string"}, "ecosystem": {"type": "string", "enum": ["npm", "PyPI", "Go", "crates.io", "Maven", "RubyGems", "NuGet", "Packagist", "Pub", "Hex"], "description": "Default package ecosystem (default npm)"}}, "required": ["name", "version"]}]}}}, "oneOf": [{"required": ["package", "version"]}, {"required": ["packages"]}]})),
+      },
+      "/api/knowledge-search": {
+        get: op("searchKnowledge", "knowledgeSearch", {"type": "object", "properties": {"query": {"type": "string"}, "partial": {"type": "boolean"}, "totalResults": {"type": "integer"}, "results": {"type": "array", "items": {"type": "object"}}}, "required": ["query", "totalResults", "results"]}, {"parameters": [{"name": "q", "in": "query", "required": true, "description": "Search query, 2-200 characters", "schema": {"type": "string", "minLength": 2, "maxLength": 200}}, {"name": "limit", "in": "query", "required": false, "description": "Results per source (1-5, default 3)", "schema": {"type": "integer", "minimum": 1, "maximum": 5, "default": 3}}, {"name": "lang", "in": "query", "required": false, "description": "Wikipedia language code, e.g. en, sk, de", "schema": {"type": "string", "default": "en"}}, {"name": "sort", "in": "query", "required": false, "description": "Hacker News and arXiv sorting", "schema": {"type": "string", "enum": ["relevance", "recent"], "default": "relevance"}}, {"name": "sinceDays", "in": "query", "required": false, "description": "Only Hacker News stories and arXiv papers from the last N days", "schema": {"type": "integer", "minimum": 1, "maximum": 3650}}, {"name": "sources", "in": "query", "required": false, "description": "Comma-separated sources: wikipedia, hackernews, arxiv (default all)", "schema": {"type": "string"}}]}),
+        post: op("searchKnowledgePost", "knowledgeSearch", {"type": "object", "properties": {"query": {"type": "string"}, "partial": {"type": "boolean"}, "totalResults": {"type": "integer"}, "results": {"type": "array", "items": {"type": "object"}}}, "required": ["query", "totalResults", "results"]}, jsonBody({"type": "object", "properties": {"q": {"type": "string", "minLength": 2, "maxLength": 200, "description": "Search query, 2-200 characters"}, "limit": {"type": "integer", "minimum": 1, "maximum": 5, "default": 3, "description": "Results per source (1-5, default 3)"}, "lang": {"type": "string", "default": "en", "description": "Wikipedia language code, e.g. en, sk, de"}, "sort": {"type": "string", "enum": ["relevance", "recent"], "default": "relevance", "description": "Hacker News and arXiv sorting"}, "sinceDays": {"type": "integer", "minimum": 1, "maximum": 3650, "description": "Only Hacker News stories and arXiv papers from the last N days"}, "sources": {"type": "array", "items": {"type": "string", "enum": ["wikipedia", "hackernews", "arxiv"]}, "minItems": 1, "description": "Sources to search (default all)"}}, "required": ["q"]})),
+      },
       "/api/github-releases": {
         get: op("getGithubReleases", "githubReleases", githubReleases, {
           parameters: [
@@ -849,12 +859,14 @@ export function buildLlmsTxt(origin: string, payTo?: string): string {
     { path: "/api/full-site-audit", methods: "GET, POST", key: "fullSiteAudit", mcp: "full_site_audit" },
     { path: "/api/wallet-forensics", methods: "GET, POST", key: "walletForensics", mcp: "wallet_forensics" },
     { path: "/api/deep-repo-audit", methods: "GET, POST", key: "deepRepoAudit", mcp: "deep_repo_audit" },
+    { path: "/api/dependency-vulns", methods: "GET, POST", key: "dependencyVulns", mcp: "scan_dependency_vulns" },
+    { path: "/api/knowledge-search", methods: "GET, POST", key: "knowledgeSearch", mcp: "search_knowledge" },
   ];
 
   const lines = [
     "# Agent Utils x402 API",
     "",
-    "> Pay-per-request micro-API and Streamable HTTP MCP server for AI agents. 35 live utilities (including 3 premium composite reports at $0.08–$0.15) paid per call in USDC on Base (eip155:8453) via x402 v2. Zero API keys, zero signup, instant EIP-3009 settlement.",
+    "> Pay-per-request micro-API and Streamable HTTP MCP server for AI agents. 37 live utilities (including 3 premium composite reports at $0.08–$0.15) paid per call in USDC on Base (eip155:8453) via x402 v2. Zero API keys, zero signup, instant EIP-3009 settlement.",
     "",
     "## Payment & Protocol",
     "- Protocol: x402 v2 (HTTP 402 + base64 PAYMENT-REQUIRED / PAYMENT-SIGNATURE / PAYMENT-RESPONSE headers)",
@@ -866,12 +878,12 @@ export function buildLlmsTxt(origin: string, payTo?: string): string {
     "",
     "## Discovery",
     `- [OpenAPI 3.1 Specification](${origin}/openapi.json): Full machine-readable schema with x-payment-info`,
-    `- [x402 Well-Known Manifest](${origin}/.well-known/x402): List of all 35 paid resource URLs`,
-    `- [A2A Agent Card](${origin}/.well-known/agent.json): Agent2Agent discovery card listing all 35 skills & x402 v2 payment metadata`,
+    `- [x402 Well-Known Manifest](${origin}/.well-known/x402): List of all 37 paid resource URLs`,
+    `- [A2A Agent Card](${origin}/.well-known/agent.json): Agent2Agent discovery card listing all 37 skills & x402 v2 payment metadata`,
     `- [Service Overview](${origin}/): JSON/HTML catalog of all endpoints`,
     `- [Healthcheck](${origin}/health): Free live status check`,
     "",
-    "## Paid Endpoints (35 Tools)",
+    "## Paid Endpoints (37 Tools)",
     ...endpoints.map((ep) => {
       const cfg = PAID_ROUTES[ep.key];
       return `- [${ep.path}](${origin}${ep.path}) (${ep.methods}, ${cfg.priceUsd} USDC, MCP: \`${ep.mcp}\`): ${cfg.description}`;
@@ -947,13 +959,15 @@ const CATALOG_TOOLS: Array<{ path: string; mcp: string; key: keyof typeof PAID_R
   { path: "/api/full-site-audit", mcp: "full_site_audit", key: "fullSiteAudit", short: "[Premium] Full site audit: HTTP, SSL, security, DNS/email, stack, SEO & AI readiness" },
   { path: "/api/wallet-forensics", mcp: "wallet_forensics", key: "walletForensics", short: "[Premium] Base wallet forensics: balances, USD value, tx history, counterparties & trust score" },
   { path: "/api/deep-repo-audit", mcp: "deep_repo_audit", key: "deepRepoAudit", short: "[Premium] Deep GitHub repo & supply-chain audit: health, releases, CI, security & MCP/x402 signals" },
+  { path: "/api/dependency-vulns", mcp: "scan_dependency_vulns", key: "dependencyVulns", short: "OSV dependency vulnerability & malicious package scanner with fixed versions" },
+  { path: "/api/knowledge-search", mcp: "search_knowledge", key: "knowledgeSearch", short: "Cited research search across Wikipedia, Hacker News & arXiv" },
 ];
 
 export function buildAgentCard(origin: string, payTo?: string) {
   return {
     name: "Agent Utils x402 API & MCP",
     description:
-      "Pay-per-request micro-API and Streamable HTTP MCP server offering 32 live web, security, developer, and Base/DeFi utilities paid in USDC on Base (eip155:8453) via x402 v2. Zero API keys or signup required.",
+      "Pay-per-request micro-API and Streamable HTTP MCP server offering 37 live web, security, developer, and Base/DeFi utilities paid in USDC on Base (eip155:8453) via x402 v2. Zero API keys or signup required.",
     url: origin,
     version: OPENAPI_VERSION,
     protocolVersion: "0.2.0",
@@ -1007,7 +1021,9 @@ export function buildLandingHtml(origin: string, service: string, network: strin
       .join("");
   const premiumRows = mkRows(premiumTools);
   const rows = mkRows(standardTools);
-  const x402ScanUrl = `https://www.x402scan.com/server?url=${encodeURIComponent(origin)}`;
+  const x402ScanUrl = origin === "https://x402-agent-utils.quantmesh.workers.dev"
+    ? "https://www.x402scan.com/server/e495a399-5ff5-427c-aaf3-ae555a79ef55"
+    : "https://www.x402scan.com/resources/register";
   const settledUrl = payTo ? `https://settled.tools/?wallet=${encodeURIComponent(payTo)}` : "https://settled.tools";
   return `<!doctype html>
 <html lang="en">
@@ -1039,11 +1055,11 @@ a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
 <body>
 <main>
 <h1>${service}</h1>
-<p class="sub">Pay-Per-Request Micro-API &amp; MCP Server (Base USDC via x402 v2) — 35 live utilities for AI agents &amp; developers, including 3 Premium Deep-Dive Composite Reports ($0.08–$0.15 USDC).</p>
+<p class="sub">Pay-Per-Request Micro-API &amp; MCP Server (Base USDC via x402 v2) — 37 live utilities for AI agents &amp; developers, including 3 Premium Deep-Dive Composite Reports ($0.08–$0.15 USDC).</p>
 <div class="badges">
 <span class="b live">&#9679; LIVE</span>
 <span class="b">0 API Keys Needed</span>
-<span class="b">35 Tools ($0.002–$0.15)</span>
+<span class="b">37 Tools ($0.002–$0.15)</span>
 <span class="b">Network: ${network}</span>
 <span class="b">Streamable HTTP MCP</span>
 </div>

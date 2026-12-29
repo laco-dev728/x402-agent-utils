@@ -48,6 +48,8 @@ import { getGithubReleases } from "./tools/githubReleases";
 import { runFullSiteAudit } from "./tools/fullSiteAudit";
 import { runWalletForensics } from "./tools/walletForensics";
 import { runDeepRepoAudit } from "./tools/deepRepoAudit";
+import { scanDependencyVulns, DependencyVulnsInputError } from "./tools/dependencyVulns";
+import { searchKnowledge, KnowledgeSearchInputError } from "./tools/knowledgeSearch";
 import { SsrfError } from "./ssrf";
 
 interface JsonRpcRequest {
@@ -538,6 +540,18 @@ const MCP_TOOLS = [
     },
     annotations: { priceUsd: PAID_ROUTES.deepRepoAudit.priceUsd, x402Version: 2, tier: "premium" },
   },
+  {
+    name: "scan_dependency_vulns",
+    description: PAID_ROUTES.dependencyVulns.description + " Price: " + PAID_ROUTES.dependencyVulns.priceUsd + " USDC on Base (x402 v2).",
+    inputSchema: {"type": "object", "properties": {"package": {"type": "string", "description": "Single package name; requires version"}, "version": {"type": "string", "description": "Exact installed version of the single package"}, "ecosystem": {"type": "string", "enum": ["npm", "PyPI", "Go", "crates.io", "Maven", "RubyGems", "NuGet", "Packagist", "Pub", "Hex"], "description": "Default package ecosystem (default npm)"}, "packages": {"type": "array", "minItems": 1, "maxItems": 20, "description": "Up to 20 packages, as name@version strings or objects. Alternative to package/version.", "items": {"anyOf": [{"type": "string"}, {"type": "object", "properties": {"name": {"type": "string"}, "version": {"type": "string"}, "ecosystem": {"type": "string", "enum": ["npm", "PyPI", "Go", "crates.io", "Maven", "RubyGems", "NuGet", "Packagist", "Pub", "Hex"], "description": "Default package ecosystem (default npm)"}}, "required": ["name", "version"]}]}}}, "required": []},
+    annotations: { priceUsd: PAID_ROUTES.dependencyVulns.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "search_knowledge",
+    description: PAID_ROUTES.knowledgeSearch.description + " Price: " + PAID_ROUTES.knowledgeSearch.priceUsd + " USDC on Base (x402 v2).",
+    inputSchema: {"type": "object", "properties": {"q": {"type": "string", "minLength": 2, "maxLength": 200, "description": "Search query, 2-200 characters"}, "limit": {"type": "integer", "minimum": 1, "maximum": 5, "default": 3, "description": "Results per source (1-5, default 3)"}, "lang": {"type": "string", "default": "en", "description": "Wikipedia language code, e.g. en, sk, de"}, "sort": {"type": "string", "enum": ["relevance", "recent"], "default": "relevance", "description": "Hacker News and arXiv sorting"}, "sinceDays": {"type": "integer", "minimum": 1, "maximum": 3650, "description": "Only Hacker News stories and arXiv papers from the last N days"}, "sources": {"type": "array", "items": {"type": "string", "enum": ["wikipedia", "hackernews", "arxiv"]}, "minItems": 1, "description": "Sources to search (default all)"}}, "required": ["q"]},
+    annotations: { priceUsd: PAID_ROUTES.knowledgeSearch.priceUsd, x402Version: 2 },
+  },
 ] as const;
 
 const TOOL_ROUTE_MAP: Record<string, PaidRouteConfig> = {
@@ -576,6 +590,8 @@ const TOOL_ROUTE_MAP: Record<string, PaidRouteConfig> = {
   full_site_audit: PAID_ROUTES.fullSiteAudit,
   wallet_forensics: PAID_ROUTES.walletForensics,
   deep_repo_audit: PAID_ROUTES.deepRepoAudit,
+  scan_dependency_vulns: PAID_ROUTES.dependencyVulns,
+  search_knowledge: PAID_ROUTES.knowledgeSearch,
 };
 
 function rpcResult(id: string | number | null | undefined, result: unknown) {
@@ -617,7 +633,7 @@ export async function handleMcpRequest(
         capabilities: { tools: { listChanged: false } },
         serverInfo: {
           name: c.env.SERVICE_NAME || "Agent Utils x402 API",
-          version: "2.0.0",
+          version: "2.1.0",
         },
       })
     );
@@ -920,10 +936,14 @@ export async function handleMcpRequest(
           return c.json(rpcError(req.id, -32602, 'Missing required argument "repo"'), 400);
         }
         toolOutput = await runDeepRepoAudit({ repo });
+      } else if (toolName === "scan_dependency_vulns") {
+        toolOutput = await scanDependencyVulns(args);
+      } else if (toolName === "search_knowledge") {
+        toolOutput = await searchKnowledge(args);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Tool execution failed";
-      const code = err instanceof SsrfError ? -32602 : -32000;
+      const code = err instanceof SsrfError || err instanceof DependencyVulnsInputError || err instanceof KnowledgeSearchInputError ? -32602 : -32000;
       return c.json(rpcError(req.id, code, msg), 400);
     }
 
