@@ -38,9 +38,11 @@ const PAID_PATHS = [
   "/api/deep-repo-audit",
   "/api/dependency-vulns",
   "/api/knowledge-search",
+  "/api/weather",
+  "/api/currency-convert",
 ] as const;
 
-export const OPENAPI_VERSION = "2.1.0";
+export const OPENAPI_VERSION = "2.2.0";
 
 export function buildWellKnown(origin: string) {
   return { version: 1, resources: PAID_PATHS.map((p) => origin + p) };
@@ -544,7 +546,7 @@ export function buildOpenApi(origin: string) {
       title: "Agent Utils x402 API",
       version: OPENAPI_VERSION,
       description:
-        "Pay-per-request utilities for AI agents (dependency vulnerability scanning, cited knowledge search, HTML to Markdown, page metadata, validation, DNS, npm/MCP security audit, web security audit, structured data extraction, Base on-chain peek, EVM token safety & rug-check, multi-chain EVM gas quote, GitHub repository audit, OpenAPI 3.x & x402 linter, robots.txt & sitemap crawler, page & text diff, RSS/Atom feed digest, Base tx decoder, ENS/Basenames resolver, domain intelligence & RDAP, JWT security inspector, cron expression explainer, Base portfolio balances, HTTP probe, email auth deliverability audit, website AI-readiness audit, x402 endpoint auditor, DeFi chain TVL rankings, website tech stack fingerprinting, Base smart contract & proxy ABI inspection, live multi-chain DEX quotes & liquidity, SSL/TLS & Certificate Transparency audits). 37 live utilities paid in USDC on Base via x402 v2. MCP server at " +
+        "Pay-per-request utilities for AI agents (weather forecasts, fiat and crypto currency conversion, dependency vulnerability scanning, cited knowledge search, HTML to Markdown, page metadata, validation, DNS, npm/MCP security audit, web security audit, structured data extraction, Base on-chain peek, EVM token safety & rug-check, multi-chain EVM gas quote, GitHub repository audit, OpenAPI 3.x & x402 linter, robots.txt & sitemap crawler, page & text diff, RSS/Atom feed digest, Base tx decoder, ENS/Basenames resolver, domain intelligence & RDAP, JWT security inspector, cron expression explainer, Base portfolio balances, HTTP probe, email auth deliverability audit, website AI-readiness audit, x402 endpoint auditor, DeFi chain TVL rankings, website tech stack fingerprinting, Base smart contract & proxy ABI inspection, live multi-chain DEX quotes & liquidity, SSL/TLS & Certificate Transparency audits). 39 live utilities paid in USDC on Base via x402 v2. MCP server at " +
         origin +
         "/mcp",
     },
@@ -808,6 +810,14 @@ export function buildOpenApi(origin: string) {
         get: op("searchKnowledge", "knowledgeSearch", {"type": "object", "properties": {"query": {"type": "string"}, "partial": {"type": "boolean"}, "totalResults": {"type": "integer"}, "results": {"type": "array", "items": {"type": "object"}}}, "required": ["query", "totalResults", "results"]}, {"parameters": [{"name": "q", "in": "query", "required": true, "description": "Search query, 2-200 characters", "schema": {"type": "string", "minLength": 2, "maxLength": 200}}, {"name": "limit", "in": "query", "required": false, "description": "Results per source (1-5, default 3)", "schema": {"type": "integer", "minimum": 1, "maximum": 5, "default": 3}}, {"name": "lang", "in": "query", "required": false, "description": "Wikipedia language code, e.g. en, sk, de", "schema": {"type": "string", "default": "en"}}, {"name": "sort", "in": "query", "required": false, "description": "Hacker News and arXiv sorting", "schema": {"type": "string", "enum": ["relevance", "recent"], "default": "relevance"}}, {"name": "sinceDays", "in": "query", "required": false, "description": "Only Hacker News stories and arXiv papers from the last N days", "schema": {"type": "integer", "minimum": 1, "maximum": 3650}}, {"name": "sources", "in": "query", "required": false, "description": "Comma-separated sources: wikipedia, hackernews, arxiv (default all)", "schema": {"type": "string"}}]}),
         post: op("searchKnowledgePost", "knowledgeSearch", {"type": "object", "properties": {"query": {"type": "string"}, "partial": {"type": "boolean"}, "totalResults": {"type": "integer"}, "results": {"type": "array", "items": {"type": "object"}}}, "required": ["query", "totalResults", "results"]}, jsonBody({"type": "object", "properties": {"q": {"type": "string", "minLength": 2, "maxLength": 200, "description": "Search query, 2-200 characters"}, "limit": {"type": "integer", "minimum": 1, "maximum": 5, "default": 3, "description": "Results per source (1-5, default 3)"}, "lang": {"type": "string", "default": "en", "description": "Wikipedia language code, e.g. en, sk, de"}, "sort": {"type": "string", "enum": ["relevance", "recent"], "default": "relevance", "description": "Hacker News and arXiv sorting"}, "sinceDays": {"type": "integer", "minimum": 1, "maximum": 3650, "description": "Only Hacker News stories and arXiv papers from the last N days"}, "sources": {"type": "array", "items": {"type": "string", "enum": ["wikipedia", "hackernews", "arxiv"]}, "minItems": 1, "description": "Sources to search (default all)"}}, "required": ["q"]})),
       },
+      "/api/weather": {
+        get: op("getWeather", "weather", {"type": "object", "properties": {"location": {"type": "object"}, "current": {"type": "object"}, "hourly": {"type": "array", "items": {"type": "object"}}, "daily": {"type": "array", "items": {"type": "object"}}, "advisories": {"type": "array", "items": {"type": "string"}}}, "required": ["location", "current", "hourly", "daily"]}, {"parameters": [{"name": "city", "in": "query", "required": false, "description": "City name, optionally with country or region, e.g. London or Paris, France. Alternative to latitude/longitude.", "schema": {"type": "string", "minLength": 2, "maxLength": 100}}, {"name": "latitude", "in": "query", "required": false, "description": "Latitude in degrees; use together with longitude instead of city", "schema": {"type": "number", "minimum": -90, "maximum": 90}}, {"name": "longitude", "in": "query", "required": false, "description": "Longitude in degrees; use together with latitude instead of city", "schema": {"type": "number", "minimum": -180, "maximum": 180}}, {"name": "days", "in": "query", "required": false, "description": "Number of calendar days to forecast, including today (1-7, default 3)", "schema": {"type": "integer", "minimum": 1, "maximum": 7, "default": 3}}, {"name": "hours", "in": "query", "required": false, "description": "Number of upcoming forecast entries to include (0-24, default 6)", "schema": {"type": "integer", "minimum": 0, "maximum": 24, "default": 6}}, {"name": "units", "in": "query", "required": false, "description": "metric: Celsius, km/h, mm; imperial: Fahrenheit, mph, inches", "schema": {"type": "string", "enum": ["metric", "imperial"], "default": "metric"}}, {"name": "timezone", "in": "query", "required": false, "description": "IANA time zone used to group daily forecasts, e.g. Europe/Bratislava (default UTC)", "schema": {"type": "string", "default": "UTC"}}]}),
+        post: op("getWeatherPost", "weather", {"type": "object", "properties": {"location": {"type": "object"}, "current": {"type": "object"}, "hourly": {"type": "array", "items": {"type": "object"}}, "daily": {"type": "array", "items": {"type": "object"}}, "advisories": {"type": "array", "items": {"type": "string"}}}, "required": ["location", "current", "hourly", "daily"]}, jsonBody({"type": "object", "properties": {"city": {"type": "string", "minLength": 2, "maxLength": 100, "description": "City name, optionally with country or region, e.g. London or Paris, France. Alternative to latitude/longitude."}, "latitude": {"type": "number", "minimum": -90, "maximum": 90, "description": "Latitude in degrees; use together with longitude instead of city"}, "longitude": {"type": "number", "minimum": -180, "maximum": 180, "description": "Longitude in degrees; use together with latitude instead of city"}, "days": {"type": "integer", "minimum": 1, "maximum": 7, "default": 3, "description": "Number of calendar days to forecast, including today (1-7, default 3)"}, "hours": {"type": "integer", "minimum": 0, "maximum": 24, "default": 6, "description": "Number of upcoming forecast entries to include (0-24, default 6)"}, "units": {"type": "string", "enum": ["metric", "imperial"], "default": "metric", "description": "metric: Celsius, km/h, mm; imperial: Fahrenheit, mph, inches"}, "timezone": {"type": "string", "default": "UTC", "description": "IANA time zone used to group daily forecasts, e.g. Europe/Bratislava (default UTC)"}}, "oneOf": [{"required": ["city"], "not": {"anyOf": [{"required": ["latitude"]}, {"required": ["longitude"]}]}}, {"required": ["latitude", "longitude"], "not": {"required": ["city"]}}]})),
+      },
+      "/api/currency-convert": {
+        get: op("convertCurrency", "currencyConvert", {"type": "object", "properties": {"from": {"type": "string"}, "amount": {"type": "number"}, "conversions": {"type": "array", "items": {"type": "object"}}, "sources": {"type": "array", "items": {"type": "object"}}}, "required": ["from", "amount", "conversions", "sources"]}, {"parameters": [{"name": "amount", "in": "query", "required": false, "description": "Non-negative amount to convert (default 1, maximum 1000000000000)", "schema": {"type": "number", "minimum": 0, "maximum": 1000000000000, "default": 1}}, {"name": "from", "in": "query", "required": false, "description": "Source currency or crypto ticker, e.g. EUR, USD, GBP, BTC, ETH, SOL, USDC, USDT (default EUR)", "schema": {"type": "string", "default": "EUR"}}, {"name": "date", "in": "query", "required": false, "description": "Optional historical date YYYY-MM-DD since 1999-01-04; weekends use previous ECB working day", "schema": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}}, {"name": "to", "in": "query", "required": false, "description": "Comma-separated target currencies, up to 10, e.g. USD,GBP,USDC,BTC (default USD)", "schema": {"type": "string", "default": "USD"}}]}),
+        post: op("convertCurrencyPost", "currencyConvert", {"type": "object", "properties": {"from": {"type": "string"}, "amount": {"type": "number"}, "conversions": {"type": "array", "items": {"type": "object"}}, "sources": {"type": "array", "items": {"type": "object"}}}, "required": ["from", "amount", "conversions", "sources"]}, jsonBody({"type": "object", "properties": {"amount": {"type": "number", "minimum": 0, "maximum": 1000000000000, "default": 1, "description": "Non-negative amount to convert (default 1, maximum 1000000000000)"}, "from": {"type": "string", "default": "EUR", "description": "Source currency or crypto ticker, e.g. EUR, USD, GBP, BTC, ETH, SOL, USDC, USDT (default EUR)"}, "date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Optional historical date YYYY-MM-DD since 1999-01-04; weekends use previous ECB working day"}, "to": {"anyOf": [{"type": "string"}, {"type": "array", "minItems": 1, "maxItems": 10, "items": {"type": "string"}}], "description": "Target currency code or array of up to 10 codes, e.g. [USD, GBP, USDC, BTC] (default USD)"}}})),
+      },
       "/api/github-releases": {
         get: op("getGithubReleases", "githubReleases", githubReleases, {
           parameters: [
@@ -861,12 +871,14 @@ export function buildLlmsTxt(origin: string, payTo?: string): string {
     { path: "/api/deep-repo-audit", methods: "GET, POST", key: "deepRepoAudit", mcp: "deep_repo_audit" },
     { path: "/api/dependency-vulns", methods: "GET, POST", key: "dependencyVulns", mcp: "scan_dependency_vulns" },
     { path: "/api/knowledge-search", methods: "GET, POST", key: "knowledgeSearch", mcp: "search_knowledge" },
+    { path: "/api/weather", methods: "GET, POST", key: "weather", mcp: "get_weather_forecast" },
+    { path: "/api/currency-convert", methods: "GET, POST", key: "currencyConvert", mcp: "convert_currency" },
   ];
 
   const lines = [
     "# Agent Utils x402 API",
     "",
-    "> Pay-per-request micro-API and Streamable HTTP MCP server for AI agents. 37 live utilities (including 3 premium composite reports at $0.08–$0.15) paid per call in USDC on Base (eip155:8453) via x402 v2. Zero API keys, zero signup, instant EIP-3009 settlement.",
+    "> Pay-per-request micro-API and Streamable HTTP MCP server for AI agents. 39 live utilities (including 3 premium composite reports at $0.08–$0.15) paid per call in USDC on Base (eip155:8453) via x402 v2. Zero API keys, zero signup, instant EIP-3009 settlement.",
     "",
     "## Payment & Protocol",
     "- Protocol: x402 v2 (HTTP 402 + base64 PAYMENT-REQUIRED / PAYMENT-SIGNATURE / PAYMENT-RESPONSE headers)",
@@ -878,12 +890,12 @@ export function buildLlmsTxt(origin: string, payTo?: string): string {
     "",
     "## Discovery",
     `- [OpenAPI 3.1 Specification](${origin}/openapi.json): Full machine-readable schema with x-payment-info`,
-    `- [x402 Well-Known Manifest](${origin}/.well-known/x402): List of all 37 paid resource URLs`,
-    `- [A2A Agent Card](${origin}/.well-known/agent.json): Agent2Agent discovery card listing all 37 skills & x402 v2 payment metadata`,
+    `- [x402 Well-Known Manifest](${origin}/.well-known/x402): List of all 39 paid resource URLs`,
+    `- [A2A Agent Card](${origin}/.well-known/agent.json): Agent2Agent discovery card listing all 39 skills & x402 v2 payment metadata`,
     `- [Service Overview](${origin}/): JSON/HTML catalog of all endpoints`,
     `- [Healthcheck](${origin}/health): Free live status check`,
     "",
-    "## Paid Endpoints (37 Tools)",
+    "## Paid Endpoints (39 Tools)",
     ...endpoints.map((ep) => {
       const cfg = PAID_ROUTES[ep.key];
       return `- [${ep.path}](${origin}${ep.path}) (${ep.methods}, ${cfg.priceUsd} USDC, MCP: \`${ep.mcp}\`): ${cfg.description}`;
@@ -961,13 +973,15 @@ const CATALOG_TOOLS: Array<{ path: string; mcp: string; key: keyof typeof PAID_R
   { path: "/api/deep-repo-audit", mcp: "deep_repo_audit", key: "deepRepoAudit", short: "[Premium] Deep GitHub repo & supply-chain audit: health, releases, CI, security & MCP/x402 signals" },
   { path: "/api/dependency-vulns", mcp: "scan_dependency_vulns", key: "dependencyVulns", short: "OSV dependency vulnerability & malicious package scanner with fixed versions" },
   { path: "/api/knowledge-search", mcp: "search_knowledge", key: "knowledgeSearch", short: "Cited research search across Wikipedia, Hacker News & arXiv" },
+  { path: "/api/weather", mcp: "get_weather_forecast", key: "weather", short: "Worldwide current weather and 7-day forecasts by city or coordinates" },
+  { path: "/api/currency-convert", mcp: "convert_currency", key: "currencyConvert", short: "Current and historical fiat and cryptocurrency conversion" },
 ];
 
 export function buildAgentCard(origin: string, payTo?: string) {
   return {
     name: "Agent Utils x402 API & MCP",
     description:
-      "Pay-per-request micro-API and Streamable HTTP MCP server offering 37 live web, security, developer, and Base/DeFi utilities paid in USDC on Base (eip155:8453) via x402 v2. Zero API keys or signup required.",
+      "Pay-per-request micro-API and Streamable HTTP MCP server offering 39 live web, security, developer, and Base/DeFi utilities paid in USDC on Base (eip155:8453) via x402 v2. Zero API keys or signup required.",
     url: origin,
     version: OPENAPI_VERSION,
     protocolVersion: "0.2.0",
@@ -1016,7 +1030,7 @@ export function buildLandingHtml(origin: string, service: string, network: strin
     list
       .map(
         (t) =>
-          `<tr><td><code>${t.path}</code></td><td><code>${t.mcp}</code></td><td class="p">${PAID_ROUTES[t.key].priceUsd}</td><td>${t.short}</td></tr>`
+          `<tr><td>${t.path}</td><td>${t.mcp}</td><td class="p">${PAID_ROUTES[t.key].priceUsd}</td><td>${t.short}</td></tr>`
       )
       .join("");
   const premiumRows = mkRows(premiumTools);
@@ -1055,11 +1069,11 @@ a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
 <body>
 <main>
 <h1>${service}</h1>
-<p class="sub">Pay-Per-Request Micro-API &amp; MCP Server (Base USDC via x402 v2) — 37 live utilities for AI agents &amp; developers, including 3 Premium Deep-Dive Composite Reports ($0.08–$0.15 USDC).</p>
+<p class="sub">Pay-Per-Request Micro-API &amp; MCP Server (Base USDC via x402 v2) — 39 live utilities for AI agents &amp; developers, including 3 Premium Deep-Dive Composite Reports ($0.08–$0.15 USDC).</p>
 <div class="badges">
 <span class="b live">&#9679; LIVE</span>
 <span class="b">0 API Keys Needed</span>
-<span class="b">37 Tools ($0.002–$0.15)</span>
+<span class="b">39 Tools ($0.002–$0.15)</span>
 <span class="b">Network: ${network}</span>
 <span class="b">Streamable HTTP MCP</span>
 </div>

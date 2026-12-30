@@ -50,6 +50,8 @@ import { runWalletForensics } from "./tools/walletForensics";
 import { runDeepRepoAudit } from "./tools/deepRepoAudit";
 import { scanDependencyVulns, DependencyVulnsInputError } from "./tools/dependencyVulns";
 import { searchKnowledge, KnowledgeSearchInputError } from "./tools/knowledgeSearch";
+import { getWeather, WeatherInputError } from "./tools/weather";
+import { convertCurrency, CurrencyConvertInputError } from "./tools/currencyConvert";
 import { SsrfError } from "./ssrf";
 
 interface JsonRpcRequest {
@@ -552,6 +554,18 @@ const MCP_TOOLS = [
     inputSchema: {"type": "object", "properties": {"q": {"type": "string", "minLength": 2, "maxLength": 200, "description": "Search query, 2-200 characters"}, "limit": {"type": "integer", "minimum": 1, "maximum": 5, "default": 3, "description": "Results per source (1-5, default 3)"}, "lang": {"type": "string", "default": "en", "description": "Wikipedia language code, e.g. en, sk, de"}, "sort": {"type": "string", "enum": ["relevance", "recent"], "default": "relevance", "description": "Hacker News and arXiv sorting"}, "sinceDays": {"type": "integer", "minimum": 1, "maximum": 3650, "description": "Only Hacker News stories and arXiv papers from the last N days"}, "sources": {"type": "array", "items": {"type": "string", "enum": ["wikipedia", "hackernews", "arxiv"]}, "minItems": 1, "description": "Sources to search (default all)"}}, "required": ["q"]},
     annotations: { priceUsd: PAID_ROUTES.knowledgeSearch.priceUsd, x402Version: 2 },
   },
+  {
+    name: "get_weather_forecast",
+    description: PAID_ROUTES.weather.description + " Price: " + PAID_ROUTES.weather.priceUsd + " USDC on Base (x402 v2).",
+    inputSchema: {"type": "object", "properties": {"city": {"type": "string", "minLength": 2, "maxLength": 100, "description": "City name, optionally with country or region, e.g. London or Paris, France. Alternative to latitude/longitude."}, "latitude": {"type": "number", "minimum": -90, "maximum": 90, "description": "Latitude in degrees; use together with longitude instead of city"}, "longitude": {"type": "number", "minimum": -180, "maximum": 180, "description": "Longitude in degrees; use together with latitude instead of city"}, "days": {"type": "integer", "minimum": 1, "maximum": 7, "default": 3, "description": "Number of calendar days to forecast, including today (1-7, default 3)"}, "hours": {"type": "integer", "minimum": 0, "maximum": 24, "default": 6, "description": "Number of upcoming forecast entries to include (0-24, default 6)"}, "units": {"type": "string", "enum": ["metric", "imperial"], "default": "metric", "description": "metric: Celsius, km/h, mm; imperial: Fahrenheit, mph, inches"}, "timezone": {"type": "string", "default": "UTC", "description": "IANA time zone used to group daily forecasts, e.g. Europe/Bratislava (default UTC)"}}, "required": []},
+    annotations: { priceUsd: PAID_ROUTES.weather.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "convert_currency",
+    description: PAID_ROUTES.currencyConvert.description + " Price: " + PAID_ROUTES.currencyConvert.priceUsd + " USDC on Base (x402 v2).",
+    inputSchema: {"type": "object", "properties": {"amount": {"type": "number", "minimum": 0, "maximum": 1000000000000, "default": 1, "description": "Non-negative amount to convert (default 1, maximum 1000000000000)"}, "from": {"type": "string", "default": "EUR", "description": "Source currency or crypto ticker, e.g. EUR, USD, GBP, BTC, ETH, SOL, USDC, USDT (default EUR)"}, "date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Optional historical date YYYY-MM-DD since 1999-01-04; weekends use previous ECB working day"}, "to": {"anyOf": [{"type": "string"}, {"type": "array", "minItems": 1, "maxItems": 10, "items": {"type": "string"}}], "description": "Target currency code or array of up to 10 codes, e.g. [USD, GBP, USDC, BTC] (default USD)"}}, "required": []},
+    annotations: { priceUsd: PAID_ROUTES.currencyConvert.priceUsd, x402Version: 2 },
+  },
 ] as const;
 
 const TOOL_ROUTE_MAP: Record<string, PaidRouteConfig> = {
@@ -591,6 +605,8 @@ const TOOL_ROUTE_MAP: Record<string, PaidRouteConfig> = {
   wallet_forensics: PAID_ROUTES.walletForensics,
   deep_repo_audit: PAID_ROUTES.deepRepoAudit,
   scan_dependency_vulns: PAID_ROUTES.dependencyVulns,
+  convert_currency: PAID_ROUTES.currencyConvert,
+  get_weather_forecast: PAID_ROUTES.weather,
   search_knowledge: PAID_ROUTES.knowledgeSearch,
 };
 
@@ -633,7 +649,7 @@ export async function handleMcpRequest(
         capabilities: { tools: { listChanged: false } },
         serverInfo: {
           name: c.env.SERVICE_NAME || "Agent Utils x402 API",
-          version: "2.1.0",
+          version: "2.2.0",
         },
       })
     );
@@ -940,10 +956,14 @@ export async function handleMcpRequest(
         toolOutput = await scanDependencyVulns(args);
       } else if (toolName === "search_knowledge") {
         toolOutput = await searchKnowledge(args);
+      } else if (toolName === "get_weather_forecast") {
+        toolOutput = await getWeather(args);
+      } else if (toolName === "convert_currency") {
+        toolOutput = await convertCurrency(args);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Tool execution failed";
-      const code = err instanceof SsrfError || err instanceof DependencyVulnsInputError || err instanceof KnowledgeSearchInputError ? -32602 : -32000;
+      const code = err instanceof SsrfError || err instanceof DependencyVulnsInputError || err instanceof KnowledgeSearchInputError || err instanceof WeatherInputError || err instanceof CurrencyConvertInputError ? -32602 : -32000;
       return c.json(rpcError(req.id, code, msg), 400);
     }
 

@@ -2,7 +2,7 @@
 
 [![x402-agent-utils MCP server](https://glama.ai/mcp/servers/laco-dev728/x402-agent-utils/badges/score.svg)](https://glama.ai/mcp/servers/laco-dev728/x402-agent-utils)
 
-37 pay-per-request utilities (including 3 premium composite audits at $0.08–$0.15) for AI agents — exposed as both **REST API (x402 v2)** and **Streamable HTTP MCP Server** on Cloudflare Workers, settled per request in **USDC on Base** (`eip155:8453`). Zero API keys, zero subscriptions, zero sign-up.
+39 pay-per-request utilities (including 3 premium composite audits at $0.08–$0.15) for AI agents — exposed as both **REST API (x402 v2)** and **Streamable HTTP MCP Server** on Cloudflare Workers, settled per request in **USDC on Base** (`eip155:8453`). Zero API keys, zero subscriptions, zero sign-up.
 
 - **Live API & Docs:** https://x402-agent-utils.quantmesh.workers.dev
 - **Remote MCP Endpoint (Streamable HTTP):** `https://x402-agent-utils.quantmesh.workers.dev/mcp`
@@ -10,6 +10,8 @@
 - **x402 Discovery:** https://x402-agent-utils.quantmesh.workers.dev/.well-known/x402
 - **Agent2Agent (A2A) Card:** https://x402-agent-utils.quantmesh.workers.dev/.well-known/agent.json
 - **LLMs Discovery:** https://x402-agent-utils.quantmesh.workers.dev/llms.txt
+
+Current release: **v2.2.0**.
 
 ## Quick Connect (MCP)
 
@@ -27,13 +29,13 @@
 
 ### Glama MCP Directory
 
-Browse all 37 tools, inspect the quality score, or connect directly via Glama:
+Browse all 39 tools, inspect the quality score, or connect directly via Glama:
 
 - **Glama Server Listing:** [laco-dev728/x402-agent-utils](https://glama.ai/mcp/servers/laco-dev728/x402-agent-utils)
 
-## Available Tools (37) — v2.1.0
+## Available Tools (39) — v2.2.0
 
-All 37 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unpaid requests return standard **HTTP 402 Payment Required** with x402 v2 `PAYMENT-REQUIRED` headers. Prices range from $0.002 to $0.15 USDC per call.
+All 39 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unpaid requests return standard **HTTP 402 Payment Required** with x402 v2 `PAYMENT-REQUIRED` headers. Prices range from $0.002 to $0.15 USDC per call.
 
 | Endpoint | MCP tool | Price (Base USDC) | Description |
 | --- | --- | --- | --- |
@@ -74,6 +76,8 @@ All 37 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unp
 | `/api/deep-repo-audit` | `deep_repo_audit` | $0.08 | A premium GitHub repository technical & supply-chain audit: combines repo health, release cadence & semver discipline, CI workflows, SECURITY.md/license, package.json dependency/test checks, and OpenAPI/MCP/x402/llms.txt AI-readiness signals |
 | `/api/dependency-vulns` | `scan_dependency_vulns` | $0.012 | Check up to 20 exact dependency versions for known vulnerabilities, CVEs and malicious packages using OSV.dev, including fixed versions (`package` + `version`, `ecosystem`, or `packages`) |
 | `/api/knowledge-search` | `search_knowledge` | $0.005 | Search Wikipedia, Hacker News and arXiv in parallel and return compact results with source links (`q`, optional `limit`, `lang`, `sort`, `sinceDays`, `sources`) |
+| `/api/weather` | `get_weather_forecast` | $0.003 | Current weather and up to 7 days of hourly and daily forecasts from [MET Norway](https://api.met.no/) (CC BY 4.0): temperature, precipitation, wind and humidity (`city`, or `latitude` + `longitude`; optional `days`, `hours`, `units`, `timezone`) |
+| `/api/currency-convert` | `convert_currency` | $0.002 | Convert fiat currencies and cryptocurrencies to up to 10 targets using current or historical ECB reference rates and DefiLlama crypto prices (`amount`, `from`, `to`, optional historical `date` in YYYY-MM-DD format) |
 
 ## Free Discovery Endpoints
 

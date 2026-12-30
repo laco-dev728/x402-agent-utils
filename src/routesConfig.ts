@@ -14,7 +14,9 @@ export const PAID_ROUTES: Record<
   | "walletForensics"
   | "deepRepoAudit"
   | "dependencyVulns"
-  | "knowledgeSearch",
+  | "knowledgeSearch"
+  | "weather"
+  | "currencyConvert",
   PaidRouteConfig
 > = {
   md: {
@@ -2987,6 +2989,391 @@ export const PAID_ROUTES: Record<
                   "query",
                   "totalResults",
                   "results"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+
+  weather: {
+    "priceUsd": "$0.003",
+    "amountAtomic": "3000",
+    "description": "Use when you need current weather conditions and up to 7 days of weather forecast for any city worldwide or geographic coordinates: temperature, precipitation, wind, humidity, hourly forecasts and daily summaries from MET Norway.",
+    "tags": [
+      "weather",
+      "forecast",
+      "temperature",
+      "rain",
+      "travel",
+      "climate"
+    ],
+    "bazaar": {
+      "info": {
+        "input": {
+          "type": "http",
+          "method": "GET",
+          "queryParams": {
+            "city": "London",
+            "days": "3"
+          }
+        },
+        "output": {
+          "type": "json",
+          "example": {
+            "location": {
+              "name": "London",
+              "latitude": 51.5072,
+              "longitude": -0.1276
+            },
+            "current": {
+              "temperature": 8.2,
+              "condition": "cloudy"
+            }
+          }
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "http"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "GET",
+                  "POST"
+                ]
+              },
+              "queryParams": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100,
+                    "description": "City name, optionally with country or region, e.g. London or Paris, France. Alternative to latitude/longitude."
+                  },
+                  "latitude": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90,
+                    "description": "Latitude in degrees; use together with longitude instead of city"
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180,
+                    "description": "Longitude in degrees; use together with latitude instead of city"
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7,
+                    "default": 3,
+                    "description": "Number of calendar days to forecast, including today (1-7, default 3)"
+                  },
+                  "hours": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 24,
+                    "default": 6,
+                    "description": "Number of upcoming forecast entries to include (0-24, default 6)"
+                  },
+                  "units": {
+                    "type": "string",
+                    "enum": [
+                      "metric",
+                      "imperial"
+                    ],
+                    "default": "metric",
+                    "description": "metric: Celsius, km/h, mm; imperial: Fahrenheit, mph, inches"
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "default": "UTC",
+                    "description": "IANA time zone used to group daily forecasts, e.g. Europe/Bratislava (default UTC)"
+                  }
+                }
+              },
+              "bodyType": {
+                "type": "string",
+                "enum": [
+                  "json"
+                ]
+              },
+              "body": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100,
+                    "description": "City name, optionally with country or region, e.g. London or Paris, France. Alternative to latitude/longitude."
+                  },
+                  "latitude": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90,
+                    "description": "Latitude in degrees; use together with longitude instead of city"
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180,
+                    "description": "Longitude in degrees; use together with latitude instead of city"
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7,
+                    "default": 3,
+                    "description": "Number of calendar days to forecast, including today (1-7, default 3)"
+                  },
+                  "hours": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 24,
+                    "default": 6,
+                    "description": "Number of upcoming forecast entries to include (0-24, default 6)"
+                  },
+                  "units": {
+                    "type": "string",
+                    "enum": [
+                      "metric",
+                      "imperial"
+                    ],
+                    "default": "metric",
+                    "description": "metric: Celsius, km/h, mm; imperial: Fahrenheit, mph, inches"
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "default": "UTC",
+                    "description": "IANA time zone used to group daily forecasts, e.g. Europe/Bratislava (default UTC)"
+                  }
+                }
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "example": {
+                "type": "object",
+                "properties": {
+                  "location": {
+                    "type": "object"
+                  },
+                  "current": {
+                    "type": "object"
+                  },
+                  "hourly": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "daily": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "advisories": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "location",
+                  "current",
+                  "hourly",
+                  "daily"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+
+  currencyConvert: {
+    "priceUsd": "$0.002",
+    "amountAtomic": "2000",
+    "description": "Use when you need to convert an amount between fiat currencies and cryptocurrencies such as EUR, USD, GBP, CZK, BTC, ETH, SOL and USDC, using current or historical ECB reference rates and DefiLlama crypto prices, to up to 10 target currencies at once.",
+    "tags": [
+      "currency",
+      "exchange-rates",
+      "forex",
+      "fx",
+      "crypto",
+      "conversion",
+      "finance"
+    ],
+    "bazaar": {
+      "info": {
+        "input": {
+          "type": "http",
+          "method": "GET",
+          "queryParams": {
+            "amount": "100",
+            "from": "EUR",
+            "to": "USD,GBP,USDC"
+          }
+        },
+        "output": {
+          "type": "json",
+          "example": {
+            "from": "EUR",
+            "amount": 100,
+            "conversions": [
+              {
+                "currency": "USD",
+                "rate": 1.0662,
+                "amount": 106.62
+              }
+            ]
+          }
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "http"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "GET",
+                  "POST"
+                ]
+              },
+              "queryParams": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000000000000,
+                    "default": 1,
+                    "description": "Non-negative amount to convert (default 1, maximum 1000000000000)"
+                  },
+                  "from": {
+                    "type": "string",
+                    "default": "EUR",
+                    "description": "Source currency or crypto ticker, e.g. EUR, USD, GBP, BTC, ETH, SOL, USDC, USDT (default EUR)"
+                  },
+                  "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Optional historical date YYYY-MM-DD since 1999-01-04; weekends use previous ECB working day"
+                  },
+                  "to": {
+                    "type": "string",
+                    "default": "USD",
+                    "description": "Comma-separated target currencies, up to 10, e.g. USD,GBP,USDC,BTC (default USD)"
+                  }
+                }
+              },
+              "bodyType": {
+                "type": "string",
+                "enum": [
+                  "json"
+                ]
+              },
+              "body": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000000000000,
+                    "default": 1,
+                    "description": "Non-negative amount to convert (default 1, maximum 1000000000000)"
+                  },
+                  "from": {
+                    "type": "string",
+                    "default": "EUR",
+                    "description": "Source currency or crypto ticker, e.g. EUR, USD, GBP, BTC, ETH, SOL, USDC, USDT (default EUR)"
+                  },
+                  "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Optional historical date YYYY-MM-DD since 1999-01-04; weekends use previous ECB working day"
+                  },
+                  "to": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 10,
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ],
+                    "description": "Target currency code or array of up to 10 codes, e.g. [USD, GBP, USDC, BTC] (default USD)"
+                  }
+                }
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "example": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "number"
+                  },
+                  "conversions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "sources": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "required": [
+                  "from",
+                  "amount",
+                  "conversions",
+                  "sources"
                 ]
               }
             }
