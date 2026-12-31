@@ -40,9 +40,11 @@ const PAID_PATHS = [
   "/api/knowledge-search",
   "/api/weather",
   "/api/currency-convert",
+  "/api/crypto-analysis",
+  "/api/news-search",
 ] as const;
 
-export const OPENAPI_VERSION = "2.2.0";
+export const OPENAPI_VERSION = "2.3.0";
 
 export function buildWellKnown(origin: string) {
   return { version: 1, resources: PAID_PATHS.map((p) => origin + p) };
@@ -546,7 +548,7 @@ export function buildOpenApi(origin: string) {
       title: "Agent Utils x402 API",
       version: OPENAPI_VERSION,
       description:
-        "Pay-per-request utilities for AI agents (weather forecasts, fiat and crypto currency conversion, dependency vulnerability scanning, cited knowledge search, HTML to Markdown, page metadata, validation, DNS, npm/MCP security audit, web security audit, structured data extraction, Base on-chain peek, EVM token safety & rug-check, multi-chain EVM gas quote, GitHub repository audit, OpenAPI 3.x & x402 linter, robots.txt & sitemap crawler, page & text diff, RSS/Atom feed digest, Base tx decoder, ENS/Basenames resolver, domain intelligence & RDAP, JWT security inspector, cron expression explainer, Base portfolio balances, HTTP probe, email auth deliverability audit, website AI-readiness audit, x402 endpoint auditor, DeFi chain TVL rankings, website tech stack fingerprinting, Base smart contract & proxy ABI inspection, live multi-chain DEX quotes & liquidity, SSL/TLS & Certificate Transparency audits). 39 live utilities paid in USDC on Base via x402 v2. MCP server at " +
+        "Pay-per-request utilities for AI agents (crypto technical analysis, multilingual news search, weather forecasts, fiat and crypto currency conversion, dependency vulnerability scanning, cited knowledge search, HTML to Markdown, page metadata, validation, DNS, npm/MCP security audit, web security audit, structured data extraction, Base on-chain peek, EVM token safety & rug-check, multi-chain EVM gas quote, GitHub repository audit, OpenAPI 3.x & x402 linter, robots.txt & sitemap crawler, page & text diff, RSS/Atom feed digest, Base tx decoder, ENS/Basenames resolver, domain intelligence & RDAP, JWT security inspector, cron expression explainer, Base portfolio balances, HTTP probe, email auth deliverability audit, website AI-readiness audit, x402 endpoint auditor, DeFi chain TVL rankings, website tech stack fingerprinting, Base smart contract & proxy ABI inspection, live multi-chain DEX quotes & liquidity, SSL/TLS & Certificate Transparency audits). 41 live utilities paid in USDC on Base via x402 v2. MCP server at " +
         origin +
         "/mcp",
     },
@@ -818,6 +820,14 @@ export function buildOpenApi(origin: string) {
         get: op("convertCurrency", "currencyConvert", {"type": "object", "properties": {"from": {"type": "string"}, "amount": {"type": "number"}, "conversions": {"type": "array", "items": {"type": "object"}}, "sources": {"type": "array", "items": {"type": "object"}}}, "required": ["from", "amount", "conversions", "sources"]}, {"parameters": [{"name": "amount", "in": "query", "required": false, "description": "Non-negative amount to convert (default 1, maximum 1000000000000)", "schema": {"type": "number", "minimum": 0, "maximum": 1000000000000, "default": 1}}, {"name": "from", "in": "query", "required": false, "description": "Source currency or crypto ticker, e.g. EUR, USD, GBP, BTC, ETH, SOL, USDC, USDT (default EUR)", "schema": {"type": "string", "default": "EUR"}}, {"name": "date", "in": "query", "required": false, "description": "Optional historical date YYYY-MM-DD since 1999-01-04; weekends use previous ECB working day", "schema": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}}, {"name": "to", "in": "query", "required": false, "description": "Comma-separated target currencies, up to 10, e.g. USD,GBP,USDC,BTC (default USD)", "schema": {"type": "string", "default": "USD"}}]}),
         post: op("convertCurrencyPost", "currencyConvert", {"type": "object", "properties": {"from": {"type": "string"}, "amount": {"type": "number"}, "conversions": {"type": "array", "items": {"type": "object"}}, "sources": {"type": "array", "items": {"type": "object"}}}, "required": ["from", "amount", "conversions", "sources"]}, jsonBody({"type": "object", "properties": {"amount": {"type": "number", "minimum": 0, "maximum": 1000000000000, "default": 1, "description": "Non-negative amount to convert (default 1, maximum 1000000000000)"}, "from": {"type": "string", "default": "EUR", "description": "Source currency or crypto ticker, e.g. EUR, USD, GBP, BTC, ETH, SOL, USDC, USDT (default EUR)"}, "date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Optional historical date YYYY-MM-DD since 1999-01-04; weekends use previous ECB working day"}, "to": {"anyOf": [{"type": "string"}, {"type": "array", "minItems": 1, "maxItems": 10, "items": {"type": "string"}}], "description": "Target currency code or array of up to 10 codes, e.g. [USD, GBP, USDC, BTC] (default USD)"}}})),
       },
+      "/api/crypto-analysis": {
+        get: op("analyzeCrypto", "cryptoAnalysis", {"type": "object", "properties": {"symbol": {"type": "string"}, "interval": {"type": "string"}, "market": {"type": "object"}, "indicators": {"type": "object"}, "levels": {"type": "object"}, "trend": {"type": "object"}, "derivatives": {"type": ["object", "null"]}, "fearGreed": {"type": ["object", "null"]}}, "required": ["symbol", "interval", "market", "indicators", "trend"]}, {"parameters": [{"name": "symbol", "in": "query", "required": false, "description": "Cryptocurrency ticker or name: BTC, ETH, SOL, XRP, ADA, DOGE, AVAX, DOT, LINK, LTC, BCH, XLM, ATOM, UNI, ARB, OP, SUI, SHIB, PEPE, BNB, TRX (default BTC)", "schema": {"type": "string", "default": "BTC"}}, {"name": "interval", "in": "query", "required": false, "description": "Candlestick interval: 1h, 4h or 1d (default 1d)", "schema": {"type": "string", "enum": ["1h", "4h", "1d"], "default": "1d"}}, {"name": "candles", "in": "query", "required": false, "description": "Number of recent OHLCV candles to include (0-30, default 0)", "schema": {"type": "integer", "minimum": 0, "maximum": 30, "default": 0}}]}),
+        post: op("analyzeCryptoPost", "cryptoAnalysis", {"type": "object", "properties": {"symbol": {"type": "string"}, "interval": {"type": "string"}, "market": {"type": "object"}, "indicators": {"type": "object"}, "levels": {"type": "object"}, "trend": {"type": "object"}, "derivatives": {"type": ["object", "null"]}, "fearGreed": {"type": ["object", "null"]}}, "required": ["symbol", "interval", "market", "indicators", "trend"]}, jsonBody({"type": "object", "properties": {"symbol": {"type": "string", "default": "BTC", "description": "Cryptocurrency ticker or name: BTC, ETH, SOL, XRP, ADA, DOGE, AVAX, DOT, LINK, LTC, BCH, XLM, ATOM, UNI, ARB, OP, SUI, SHIB, PEPE, BNB, TRX (default BTC)"}, "interval": {"type": "string", "enum": ["1h", "4h", "1d"], "default": "1d", "description": "Candlestick interval: 1h, 4h or 1d (default 1d)"}, "candles": {"type": "integer", "minimum": 0, "maximum": 30, "default": 0, "description": "Number of recent OHLCV candles to include (0-30, default 0)"}}})),
+      },
+      "/api/news-search": {
+        get: op("searchNews", "newsSearch", {"type": "object", "properties": {"query": {"type": ["string", "null"]}, "totalMatches": {"type": "integer"}, "articles": {"type": "array", "items": {"type": "object"}}, "publishers": {"type": "array", "items": {"type": "object"}}, "sources": {"type": "array", "items": {"type": "object"}}}, "required": ["query", "totalMatches", "articles", "sources"]}, {"parameters": [{"name": "q", "in": "query", "required": false, "description": "Optional topic, company, person or event. Omit to get current top headlines.", "schema": {"type": "string", "minLength": 2, "maxLength": 200}}, {"name": "category", "in": "query", "required": false, "description": "News category (default top). When combined with q, narrows the search to this category.", "schema": {"type": "string", "enum": ["top", "world", "business", "technology", "science", "health", "crypto"], "default": "top"}}, {"name": "lang", "in": "query", "required": false, "description": "Language code (default en)", "schema": {"type": "string", "enum": ["en", "sk", "cs", "de", "fr", "es", "it", "pt", "pl", "nl", "ja", "uk"], "default": "en"}}, {"name": "limit", "in": "query", "required": false, "description": "Maximum number of grouped news stories (1-20, default 10)", "schema": {"type": "integer", "minimum": 1, "maximum": 20, "default": 10}}, {"name": "sinceHours", "in": "query", "required": false, "description": "Only include articles published within this many hours (1-720, default 168)", "schema": {"type": "integer", "minimum": 1, "maximum": 720, "default": 168}}, {"name": "sort", "in": "query", "required": false, "description": "relevance (provider ranking) or newest (default relevance)", "schema": {"type": "string", "enum": ["relevance", "newest"]}}]}),
+        post: op("searchNewsPost", "newsSearch", {"type": "object", "properties": {"query": {"type": ["string", "null"]}, "totalMatches": {"type": "integer"}, "articles": {"type": "array", "items": {"type": "object"}}, "publishers": {"type": "array", "items": {"type": "object"}}, "sources": {"type": "array", "items": {"type": "object"}}}, "required": ["query", "totalMatches", "articles", "sources"]}, jsonBody({"type": "object", "properties": {"q": {"type": "string", "minLength": 2, "maxLength": 200, "description": "Optional topic, company, person or event. Omit to get current top headlines."}, "category": {"type": "string", "enum": ["top", "world", "business", "technology", "science", "health", "crypto"], "default": "top", "description": "News category (default top). When combined with q, narrows the search to this category."}, "lang": {"type": "string", "enum": ["en", "sk", "cs", "de", "fr", "es", "it", "pt", "pl", "nl", "ja", "uk"], "default": "en", "description": "Language code (default en)"}, "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 10, "description": "Maximum number of grouped news stories (1-20, default 10)"}, "sinceHours": {"type": "integer", "minimum": 1, "maximum": 720, "default": 168, "description": "Only include articles published within this many hours (1-720, default 168)"}, "sort": {"type": "string", "enum": ["relevance", "newest"], "description": "relevance (provider ranking) or newest (default relevance)"}}})),
+      },
       "/api/github-releases": {
         get: op("getGithubReleases", "githubReleases", githubReleases, {
           parameters: [
@@ -873,12 +883,14 @@ export function buildLlmsTxt(origin: string, payTo?: string): string {
     { path: "/api/knowledge-search", methods: "GET, POST", key: "knowledgeSearch", mcp: "search_knowledge" },
     { path: "/api/weather", methods: "GET, POST", key: "weather", mcp: "get_weather_forecast" },
     { path: "/api/currency-convert", methods: "GET, POST", key: "currencyConvert", mcp: "convert_currency" },
+    { path: "/api/crypto-analysis", methods: "GET, POST", key: "cryptoAnalysis", mcp: "analyze_crypto_market" },
+    { path: "/api/news-search", methods: "GET, POST", key: "newsSearch", mcp: "search_news" },
   ];
 
   const lines = [
     "# Agent Utils x402 API",
     "",
-    "> Pay-per-request micro-API and Streamable HTTP MCP server for AI agents. 39 live utilities (including 3 premium composite reports at $0.08–$0.15) paid per call in USDC on Base (eip155:8453) via x402 v2. Zero API keys, zero signup, instant EIP-3009 settlement.",
+    "> Pay-per-request micro-API and Streamable HTTP MCP server for AI agents. 41 live utilities (including 3 premium composite reports at $0.08–$0.15) paid per call in USDC on Base (eip155:8453) via x402 v2. Zero API keys, zero signup, instant EIP-3009 settlement.",
     "",
     "## Payment & Protocol",
     "- Protocol: x402 v2 (HTTP 402 + base64 PAYMENT-REQUIRED / PAYMENT-SIGNATURE / PAYMENT-RESPONSE headers)",
@@ -890,12 +902,12 @@ export function buildLlmsTxt(origin: string, payTo?: string): string {
     "",
     "## Discovery",
     `- [OpenAPI 3.1 Specification](${origin}/openapi.json): Full machine-readable schema with x-payment-info`,
-    `- [x402 Well-Known Manifest](${origin}/.well-known/x402): List of all 39 paid resource URLs`,
-    `- [A2A Agent Card](${origin}/.well-known/agent.json): Agent2Agent discovery card listing all 39 skills & x402 v2 payment metadata`,
+    `- [x402 Well-Known Manifest](${origin}/.well-known/x402): List of all 41 paid resource URLs`,
+    `- [A2A Agent Card](${origin}/.well-known/agent.json): Agent2Agent discovery card listing all 41 skills & x402 v2 payment metadata`,
     `- [Service Overview](${origin}/): JSON/HTML catalog of all endpoints`,
     `- [Healthcheck](${origin}/health): Free live status check`,
     "",
-    "## Paid Endpoints (39 Tools)",
+    "## Paid Endpoints (41 Tools)",
     ...endpoints.map((ep) => {
       const cfg = PAID_ROUTES[ep.key];
       return `- [${ep.path}](${origin}${ep.path}) (${ep.methods}, ${cfg.priceUsd} USDC, MCP: \`${ep.mcp}\`): ${cfg.description}`;
@@ -975,13 +987,15 @@ const CATALOG_TOOLS: Array<{ path: string; mcp: string; key: keyof typeof PAID_R
   { path: "/api/knowledge-search", mcp: "search_knowledge", key: "knowledgeSearch", short: "Cited research search across Wikipedia, Hacker News & arXiv" },
   { path: "/api/weather", mcp: "get_weather_forecast", key: "weather", short: "Worldwide current weather and 7-day forecasts by city or coordinates" },
   { path: "/api/currency-convert", mcp: "convert_currency", key: "currencyConvert", short: "Current and historical fiat and cryptocurrency conversion" },
+  { path: "/api/crypto-analysis", mcp: "analyze_crypto_market", key: "cryptoAnalysis", short: "Crypto technical analysis, volatility, perpetual funding and market sentiment" },
+  { path: "/api/news-search", mcp: "search_news", key: "newsSearch", short: "Latest multilingual news search with deduplicated stories and source links" },
 ];
 
 export function buildAgentCard(origin: string, payTo?: string) {
   return {
     name: "Agent Utils x402 API & MCP",
     description:
-      "Pay-per-request micro-API and Streamable HTTP MCP server offering 39 live web, security, developer, and Base/DeFi utilities paid in USDC on Base (eip155:8453) via x402 v2. Zero API keys or signup required.",
+      "Pay-per-request micro-API and Streamable HTTP MCP server offering 41 live web, security, developer, and Base/DeFi utilities paid in USDC on Base (eip155:8453) via x402 v2. Zero API keys or signup required.",
     url: origin,
     version: OPENAPI_VERSION,
     protocolVersion: "0.2.0",
@@ -1069,11 +1083,11 @@ a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
 <body>
 <main>
 <h1>${service}</h1>
-<p class="sub">Pay-Per-Request Micro-API &amp; MCP Server (Base USDC via x402 v2) — 39 live utilities for AI agents &amp; developers, including 3 Premium Deep-Dive Composite Reports ($0.08–$0.15 USDC).</p>
+<p class="sub">Pay-Per-Request Micro-API &amp; MCP Server (Base USDC via x402 v2) — 41 live utilities for AI agents &amp; developers, including 3 Premium Deep-Dive Composite Reports ($0.08–$0.15 USDC).</p>
 <div class="badges">
 <span class="b live">&#9679; LIVE</span>
 <span class="b">0 API Keys Needed</span>
-<span class="b">39 Tools ($0.002–$0.15)</span>
+<span class="b">41 Tools ($0.002–$0.15)</span>
 <span class="b">Network: ${network}</span>
 <span class="b">Streamable HTTP MCP</span>
 </div>

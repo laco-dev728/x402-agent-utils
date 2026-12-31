@@ -16,7 +16,9 @@ export const PAID_ROUTES: Record<
   | "dependencyVulns"
   | "knowledgeSearch"
   | "weather"
-  | "currencyConvert",
+  | "currencyConvert"
+  | "cryptoAnalysis"
+  | "newsSearch",
   PaidRouteConfig
 > = {
   md: {
@@ -3373,6 +3375,429 @@ export const PAID_ROUTES: Record<
                   "from",
                   "amount",
                   "conversions",
+                  "sources"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+
+  cryptoAnalysis: {
+    "priceUsd": "$0.012",
+    "amountAtomic": "12000",
+    "description": "Use when you need a cryptocurrency market analysis and technical indicators for BTC, ETH, SOL or other major crypto assets: price returns, RSI, MACD, moving averages, Bollinger Bands, volatility, support and resistance, perpetual futures funding rates and open interest, and the Crypto Fear and Greed Index.",
+    "tags": [
+      "crypto",
+      "bitcoin",
+      "technical-analysis",
+      "trading",
+      "rsi",
+      "macd",
+      "market-data",
+      "funding-rates"
+    ],
+    "bazaar": {
+      "info": {
+        "input": {
+          "type": "http",
+          "method": "GET",
+          "queryParams": {
+            "symbol": "BTC",
+            "interval": "1d"
+          }
+        },
+        "output": {
+          "type": "json",
+          "example": {
+            "symbol": "BTC",
+            "interval": "1d",
+            "market": {
+              "price": 51000
+            },
+            "indicators": {
+              "rsi14": 48.2
+            },
+            "trend": {
+              "bias": "neutral",
+              "score": 0
+            }
+          }
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "http"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "GET",
+                  "POST"
+                ]
+              },
+              "queryParams": {
+                "type": "object",
+                "properties": {
+                  "symbol": {
+                    "type": "string",
+                    "default": "BTC",
+                    "description": "Cryptocurrency ticker or name: BTC, ETH, SOL, XRP, ADA, DOGE, AVAX, DOT, LINK, LTC, BCH, XLM, ATOM, UNI, ARB, OP, SUI, SHIB, PEPE, BNB, TRX (default BTC)"
+                  },
+                  "interval": {
+                    "type": "string",
+                    "enum": [
+                      "1h",
+                      "4h",
+                      "1d"
+                    ],
+                    "default": "1d",
+                    "description": "Candlestick interval: 1h, 4h or 1d (default 1d)"
+                  },
+                  "candles": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 30,
+                    "default": 0,
+                    "description": "Number of recent OHLCV candles to include (0-30, default 0)"
+                  }
+                }
+              },
+              "bodyType": {
+                "type": "string",
+                "enum": [
+                  "json"
+                ]
+              },
+              "body": {
+                "type": "object",
+                "properties": {
+                  "symbol": {
+                    "type": "string",
+                    "default": "BTC",
+                    "description": "Cryptocurrency ticker or name: BTC, ETH, SOL, XRP, ADA, DOGE, AVAX, DOT, LINK, LTC, BCH, XLM, ATOM, UNI, ARB, OP, SUI, SHIB, PEPE, BNB, TRX (default BTC)"
+                  },
+                  "interval": {
+                    "type": "string",
+                    "enum": [
+                      "1h",
+                      "4h",
+                      "1d"
+                    ],
+                    "default": "1d",
+                    "description": "Candlestick interval: 1h, 4h or 1d (default 1d)"
+                  },
+                  "candles": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 30,
+                    "default": 0,
+                    "description": "Number of recent OHLCV candles to include (0-30, default 0)"
+                  }
+                }
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "example": {
+                "type": "object",
+                "properties": {
+                  "symbol": {
+                    "type": "string"
+                  },
+                  "interval": {
+                    "type": "string"
+                  },
+                  "market": {
+                    "type": "object"
+                  },
+                  "indicators": {
+                    "type": "object"
+                  },
+                  "levels": {
+                    "type": "object"
+                  },
+                  "trend": {
+                    "type": "object"
+                  },
+                  "derivatives": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "fearGreed": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "symbol",
+                  "interval",
+                  "market",
+                  "indicators",
+                  "trend"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+
+  newsSearch: {
+    "priceUsd": "$0.006",
+    "amountAtomic": "6000",
+    "description": "Use when you need the latest news, breaking headlines or recent news articles about any topic, company, person or event. Aggregates multiple news publishers, deduplicates similar stories and returns publication dates, publishers and source links in 12 languages.",
+    "tags": [
+      "news",
+      "breaking-news",
+      "headlines",
+      "search",
+      "media-monitoring",
+      "current-events"
+    ],
+    "bazaar": {
+      "info": {
+        "input": {
+          "type": "http",
+          "method": "GET",
+          "queryParams": {
+            "q": "artificial intelligence",
+            "limit": "5"
+          }
+        },
+        "output": {
+          "type": "json",
+          "example": {
+            "query": "artificial intelligence",
+            "articles": [
+              {
+                "title": "Example headline",
+                "url": "https://example.com/news",
+                "publisher": "Example News",
+                "publishedAt": "2026-12-31T08:00:00Z"
+              }
+            ]
+          }
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "http"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "GET",
+                  "POST"
+                ]
+              },
+              "queryParams": {
+                "type": "object",
+                "properties": {
+                  "q": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 200,
+                    "description": "Optional topic, company, person or event. Omit to get current top headlines."
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "top",
+                      "world",
+                      "business",
+                      "technology",
+                      "science",
+                      "health",
+                      "crypto"
+                    ],
+                    "default": "top",
+                    "description": "News category (default top). When combined with q, narrows the search to this category."
+                  },
+                  "lang": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "sk",
+                      "cs",
+                      "de",
+                      "fr",
+                      "es",
+                      "it",
+                      "pt",
+                      "pl",
+                      "nl",
+                      "ja",
+                      "uk"
+                    ],
+                    "default": "en",
+                    "description": "Language code (default en)"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20,
+                    "default": 10,
+                    "description": "Maximum number of grouped news stories (1-20, default 10)"
+                  },
+                  "sinceHours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 720,
+                    "default": 168,
+                    "description": "Only include articles published within this many hours (1-720, default 168)"
+                  },
+                  "sort": {
+                    "type": "string",
+                    "enum": [
+                      "relevance",
+                      "newest"
+                    ],
+                    "description": "relevance (provider ranking) or newest (default relevance)"
+                  }
+                }
+              },
+              "bodyType": {
+                "type": "string",
+                "enum": [
+                  "json"
+                ]
+              },
+              "body": {
+                "type": "object",
+                "properties": {
+                  "q": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 200,
+                    "description": "Optional topic, company, person or event. Omit to get current top headlines."
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "top",
+                      "world",
+                      "business",
+                      "technology",
+                      "science",
+                      "health",
+                      "crypto"
+                    ],
+                    "default": "top",
+                    "description": "News category (default top). When combined with q, narrows the search to this category."
+                  },
+                  "lang": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "sk",
+                      "cs",
+                      "de",
+                      "fr",
+                      "es",
+                      "it",
+                      "pt",
+                      "pl",
+                      "nl",
+                      "ja",
+                      "uk"
+                    ],
+                    "default": "en",
+                    "description": "Language code (default en)"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20,
+                    "default": 10,
+                    "description": "Maximum number of grouped news stories (1-20, default 10)"
+                  },
+                  "sinceHours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 720,
+                    "default": 168,
+                    "description": "Only include articles published within this many hours (1-720, default 168)"
+                  },
+                  "sort": {
+                    "type": "string",
+                    "enum": [
+                      "relevance",
+                      "newest"
+                    ],
+                    "description": "relevance (provider ranking) or newest (default relevance)"
+                  }
+                }
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "example": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "totalMatches": {
+                    "type": "integer"
+                  },
+                  "articles": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "publishers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "sources": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "required": [
+                  "query",
+                  "totalMatches",
+                  "articles",
                   "sources"
                 ]
               }

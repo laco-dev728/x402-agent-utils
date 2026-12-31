@@ -1,5 +1,5 @@
 type Obj = Record<string, any>;
-const UA = "x402-agent-utils/2.2.0 (https://github.com/laco-dev728/x402-agent-utils)";
+const UA = "x402-agent-utils/2.3.0 (https://github.com/laco-dev728/x402-agent-utils)";
 const cache = new Map<string, { expires: number; value: string; status: number }>();
 
 export function clearPublicDataCache(): void {

@@ -86,8 +86,8 @@ describe("v2.1.0 discovery and payments", () => {
     expect(oa.paths["/api/dependency-vulns"].get["x-payment-info"].price.amount).toBe("0.012");
     expect(oa.paths["/api/knowledge-search"].post["x-payment-info"].price.amount).toBe("0.005");
     const health = await (await app.request(origin + "/health", {}, env)).json() as any;
-    expect(health.version).toBe("2.2.0");
-    expect(health.endpoints).toHaveLength(40);
+    expect(health.version).toBe("2.3.0");
+    expect(health.endpoints).toHaveLength(42);
     const mcp = await (await app.request(origin + "/mcp", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),

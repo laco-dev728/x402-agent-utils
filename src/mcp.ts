@@ -52,6 +52,8 @@ import { scanDependencyVulns, DependencyVulnsInputError } from "./tools/dependen
 import { searchKnowledge, KnowledgeSearchInputError } from "./tools/knowledgeSearch";
 import { getWeather, WeatherInputError } from "./tools/weather";
 import { convertCurrency, CurrencyConvertInputError } from "./tools/currencyConvert";
+import { analyzeCrypto, CryptoAnalysisInputError } from "./tools/cryptoAnalysis";
+import { searchNews, NewsSearchInputError } from "./tools/newsSearch";
 import { SsrfError } from "./ssrf";
 
 interface JsonRpcRequest {
@@ -566,6 +568,18 @@ const MCP_TOOLS = [
     inputSchema: {"type": "object", "properties": {"amount": {"type": "number", "minimum": 0, "maximum": 1000000000000, "default": 1, "description": "Non-negative amount to convert (default 1, maximum 1000000000000)"}, "from": {"type": "string", "default": "EUR", "description": "Source currency or crypto ticker, e.g. EUR, USD, GBP, BTC, ETH, SOL, USDC, USDT (default EUR)"}, "date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Optional historical date YYYY-MM-DD since 1999-01-04; weekends use previous ECB working day"}, "to": {"anyOf": [{"type": "string"}, {"type": "array", "minItems": 1, "maxItems": 10, "items": {"type": "string"}}], "description": "Target currency code or array of up to 10 codes, e.g. [USD, GBP, USDC, BTC] (default USD)"}}, "required": []},
     annotations: { priceUsd: PAID_ROUTES.currencyConvert.priceUsd, x402Version: 2 },
   },
+  {
+    name: "analyze_crypto_market",
+    description: PAID_ROUTES.cryptoAnalysis.description + " Price: " + PAID_ROUTES.cryptoAnalysis.priceUsd + " USDC on Base (x402 v2).",
+    inputSchema: {"type": "object", "properties": {"symbol": {"type": "string", "default": "BTC", "description": "Cryptocurrency ticker or name: BTC, ETH, SOL, XRP, ADA, DOGE, AVAX, DOT, LINK, LTC, BCH, XLM, ATOM, UNI, ARB, OP, SUI, SHIB, PEPE, BNB, TRX (default BTC)"}, "interval": {"type": "string", "enum": ["1h", "4h", "1d"], "default": "1d", "description": "Candlestick interval: 1h, 4h or 1d (default 1d)"}, "candles": {"type": "integer", "minimum": 0, "maximum": 30, "default": 0, "description": "Number of recent OHLCV candles to include (0-30, default 0)"}}, "required": []},
+    annotations: { priceUsd: PAID_ROUTES.cryptoAnalysis.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "search_news",
+    description: PAID_ROUTES.newsSearch.description + " Price: " + PAID_ROUTES.newsSearch.priceUsd + " USDC on Base (x402 v2).",
+    inputSchema: {"type": "object", "properties": {"q": {"type": "string", "minLength": 2, "maxLength": 200, "description": "Optional topic, company, person or event. Omit to get current top headlines."}, "category": {"type": "string", "enum": ["top", "world", "business", "technology", "science", "health", "crypto"], "default": "top", "description": "News category (default top). When combined with q, narrows the search to this category."}, "lang": {"type": "string", "enum": ["en", "sk", "cs", "de", "fr", "es", "it", "pt", "pl", "nl", "ja", "uk"], "default": "en", "description": "Language code (default en)"}, "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 10, "description": "Maximum number of grouped news stories (1-20, default 10)"}, "sinceHours": {"type": "integer", "minimum": 1, "maximum": 720, "default": 168, "description": "Only include articles published within this many hours (1-720, default 168)"}, "sort": {"type": "string", "enum": ["relevance", "newest"], "description": "relevance (provider ranking) or newest (default relevance)"}}, "required": []},
+    annotations: { priceUsd: PAID_ROUTES.newsSearch.priceUsd, x402Version: 2 },
+  },
 ] as const;
 
 const TOOL_ROUTE_MAP: Record<string, PaidRouteConfig> = {
@@ -608,6 +622,8 @@ const TOOL_ROUTE_MAP: Record<string, PaidRouteConfig> = {
   convert_currency: PAID_ROUTES.currencyConvert,
   get_weather_forecast: PAID_ROUTES.weather,
   search_knowledge: PAID_ROUTES.knowledgeSearch,
+  analyze_crypto_market: PAID_ROUTES.cryptoAnalysis,
+  search_news: PAID_ROUTES.newsSearch,
 };
 
 function rpcResult(id: string | number | null | undefined, result: unknown) {
@@ -649,7 +665,7 @@ export async function handleMcpRequest(
         capabilities: { tools: { listChanged: false } },
         serverInfo: {
           name: c.env.SERVICE_NAME || "Agent Utils x402 API",
-          version: "2.2.0",
+          version: "2.3.0",
         },
       })
     );
@@ -960,10 +976,14 @@ export async function handleMcpRequest(
         toolOutput = await getWeather(args);
       } else if (toolName === "convert_currency") {
         toolOutput = await convertCurrency(args);
+      } else if (toolName === "analyze_crypto_market") {
+        toolOutput = await analyzeCrypto(args);
+      } else if (toolName === "search_news") {
+        toolOutput = await searchNews(args);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Tool execution failed";
-      const code = err instanceof SsrfError || err instanceof DependencyVulnsInputError || err instanceof KnowledgeSearchInputError || err instanceof WeatherInputError || err instanceof CurrencyConvertInputError ? -32602 : -32000;
+      const code = err instanceof SsrfError || err instanceof DependencyVulnsInputError || err instanceof KnowledgeSearchInputError || err instanceof WeatherInputError || err instanceof CurrencyConvertInputError || err instanceof CryptoAnalysisInputError || err instanceof NewsSearchInputError ? -32602 : -32000;
       return c.json(rpcError(req.id, code, msg), 400);
     }
 

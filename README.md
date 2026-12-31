@@ -2,7 +2,7 @@
 
 [![x402-agent-utils MCP server](https://glama.ai/mcp/servers/laco-dev728/x402-agent-utils/badges/score.svg)](https://glama.ai/mcp/servers/laco-dev728/x402-agent-utils)
 
-39 pay-per-request utilities (including 3 premium composite audits at $0.08–$0.15) for AI agents — exposed as both **REST API (x402 v2)** and **Streamable HTTP MCP Server** on Cloudflare Workers, settled per request in **USDC on Base** (`eip155:8453`). Zero API keys, zero subscriptions, zero sign-up.
+41 pay-per-request utilities (including 3 premium composite audits at $0.08–$0.15) for AI agents — exposed as both **REST API (x402 v2)** and **Streamable HTTP MCP Server** on Cloudflare Workers, settled per request in **USDC on Base** (`eip155:8453`). Zero API keys, zero subscriptions, zero sign-up.
 
 - **Live API & Docs:** https://x402-agent-utils.quantmesh.workers.dev
 - **Remote MCP Endpoint (Streamable HTTP):** `https://x402-agent-utils.quantmesh.workers.dev/mcp`
@@ -11,7 +11,7 @@
 - **Agent2Agent (A2A) Card:** https://x402-agent-utils.quantmesh.workers.dev/.well-known/agent.json
 - **LLMs Discovery:** https://x402-agent-utils.quantmesh.workers.dev/llms.txt
 
-Current release: **v2.2.0**.
+Current release: **v2.3.0**.
 
 ## Quick Connect (MCP)
 
@@ -29,13 +29,13 @@ Current release: **v2.2.0**.
 
 ### Glama MCP Directory
 
-Browse all 39 tools, inspect the quality score, or connect directly via Glama:
+Browse all 41 tools, inspect the quality score, or connect directly via Glama:
 
 - **Glama Server Listing:** [laco-dev728/x402-agent-utils](https://glama.ai/mcp/servers/laco-dev728/x402-agent-utils)
 
-## Available Tools (39) — v2.2.0
+## Available Tools (41) — v2.3.0
 
-All 39 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unpaid requests return standard **HTTP 402 Payment Required** with x402 v2 `PAYMENT-REQUIRED` headers. Prices range from $0.002 to $0.15 USDC per call.
+All 41 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unpaid requests return standard **HTTP 402 Payment Required** with x402 v2 `PAYMENT-REQUIRED` headers. Prices range from $0.002 to $0.15 USDC per call.
 
 | Endpoint | MCP tool | Price (Base USDC) | Description |
 | --- | --- | --- | --- |
@@ -78,6 +78,8 @@ All 39 tools are available via HTTP (`GET`/`POST`) and via MCP `tools/call`. Unp
 | `/api/knowledge-search` | `search_knowledge` | $0.005 | Search Wikipedia, Hacker News and arXiv in parallel and return compact results with source links (`q`, optional `limit`, `lang`, `sort`, `sinceDays`, `sources`) |
 | `/api/weather` | `get_weather_forecast` | $0.003 | Current weather and up to 7 days of hourly and daily forecasts from [MET Norway](https://api.met.no/) (CC BY 4.0): temperature, precipitation, wind and humidity (`city`, or `latitude` + `longitude`; optional `days`, `hours`, `units`, `timezone`) |
 | `/api/currency-convert` | `convert_currency` | $0.002 | Convert fiat currencies and cryptocurrencies to up to 10 targets using current or historical ECB reference rates and DefiLlama crypto prices (`amount`, `from`, `to`, optional historical `date` in YYYY-MM-DD format) |
+| `/api/crypto-analysis` | `analyze_crypto_market` | $0.012 | Cryptocurrency technical analysis for 21 assets on 1h, 4h or 1d intervals: returns, RSI, MACD, moving averages, Bollinger Bands, volatility, price levels, perpetual funding and open interest, and Fear and Greed (`symbol`, `interval`, `candles`) |
+| `/api/news-search` | `search_news` | $0.006 | Latest news and headlines from multiple publishers, grouped into deduplicated stories with source links, in 12 languages (`q`, `category`, `lang`, `limit`, `sinceHours`, `sort`) |
 
 ## Free Discovery Endpoints
 
