@@ -137,7 +137,7 @@ describe("v2.3.0 payments and discovery", () => {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
     }, env)).json() as any;
-    expect(list.result.tools).toHaveLength(41);
+    expect(list.result.tools).toHaveLength(43);
     for (const name of ["analyze_crypto_market", "search_news"]) {
       expect(list.result.tools.map((t: any) => t.name)).toContain(name);
       const res = await app.request(origin + "/mcp", {
@@ -161,7 +161,7 @@ describe("v2.3.0 payments and discovery", () => {
     expect(html).toContain("/api/crypto-analysis");
     expect(html).toContain("/api/news-search");
     const spec = await (await app.request(origin + "/openapi.json", {}, env)).json() as any;
-    expect(spec.info.version).toBe("2.3.0");
+    expect(spec.info.version).toBe("2.4.0");
     expect(spec.paths["/api/news-search"].post).toBeTruthy();
     expect((await app.request(origin + "/sitemap.xml", {}, env)).status).toBe(200);
   });

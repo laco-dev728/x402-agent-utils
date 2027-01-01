@@ -18,7 +18,9 @@ export const PAID_ROUTES: Record<
   | "weather"
   | "currencyConvert"
   | "cryptoAnalysis"
-  | "newsSearch",
+  | "newsSearch"
+  | "predictionMarkets"
+  | "cryptoBriefing",
   PaidRouteConfig
 > = {
   md: {
@@ -3798,6 +3800,451 @@ export const PAID_ROUTES: Record<
                   "query",
                   "totalMatches",
                   "articles",
+                  "sources"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+
+  predictionMarkets: {
+    "priceUsd": "$0.006",
+    "amountAtomic": "6000",
+    "description": "Use when you need prediction market odds and probabilities from Polymarket and Manifold for politics, crypto, sports, economics or other events. Returns outcome probabilities, 24-hour changes, trading volume, liquidity, closing dates and source links.",
+    "tags": [
+      "prediction-markets",
+      "polymarket",
+      "manifold",
+      "odds",
+      "probabilities",
+      "forecasting",
+      "events"
+    ],
+    "bazaar": {
+      "info": {
+        "input": {
+          "type": "http",
+          "method": "GET",
+          "queryParams": {
+            "q": "bitcoin",
+            "limit": "6"
+          }
+        },
+        "output": {
+          "type": "json",
+          "example": {
+            "query": "bitcoin",
+            "markets": [
+              {
+                "provider": "polymarket",
+                "question": "Will Bitcoin reach a new high in 2027?",
+                "outcomes": [
+                  {
+                    "name": "Yes",
+                    "probability": 0.42
+                  },
+                  {
+                    "name": "No",
+                    "probability": 0.58
+                  }
+                ],
+                "currency": "USD"
+              }
+            ]
+          }
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "http"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "GET",
+                  "POST"
+                ]
+              },
+              "queryParams": {
+                "type": "object",
+                "properties": {
+                  "q": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "Optional topic to search, e.g. bitcoin, election or artificial intelligence. Omit for trending markets."
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "polymarket",
+                      "manifold"
+                    ],
+                    "default": "all",
+                    "description": "Prediction market provider (default all)"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20,
+                    "default": 6,
+                    "description": "Maximum number of markets returned (1-20, default 6)"
+                  },
+                  "sort": {
+                    "type": "string",
+                    "enum": [
+                      "volume24h",
+                      "liquidity",
+                      "ending",
+                      "movers"
+                    ],
+                    "default": "volume24h",
+                    "description": "Sort by 24-hour volume, liquidity, earliest closing time or 24-hour probability change"
+                  },
+                  "minLiquidity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000000000,
+                    "description": "Minimum liquidity in the provider's own currency (Polymarket USD, Manifold MANA)"
+                  },
+                  "includeMultipleChoice": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Include Manifold multiple-choice markets and their answers (default false). Polymarket individual market outcomes are always included."
+                  },
+                  "slug": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,199}$",
+                    "description": "Exact Polymarket market slug, including closed markets. Cannot be combined with q."
+                  }
+                }
+              },
+              "bodyType": {
+                "type": "string",
+                "enum": [
+                  "json"
+                ]
+              },
+              "body": {
+                "type": "object",
+                "properties": {
+                  "q": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "Optional topic to search, e.g. bitcoin, election or artificial intelligence. Omit for trending markets."
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "polymarket",
+                      "manifold"
+                    ],
+                    "default": "all",
+                    "description": "Prediction market provider (default all)"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20,
+                    "default": 6,
+                    "description": "Maximum number of markets returned (1-20, default 6)"
+                  },
+                  "sort": {
+                    "type": "string",
+                    "enum": [
+                      "volume24h",
+                      "liquidity",
+                      "ending",
+                      "movers"
+                    ],
+                    "default": "volume24h",
+                    "description": "Sort by 24-hour volume, liquidity, earliest closing time or 24-hour probability change"
+                  },
+                  "minLiquidity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000000000,
+                    "description": "Minimum liquidity in the provider's own currency (Polymarket USD, Manifold MANA)"
+                  },
+                  "includeMultipleChoice": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Include Manifold multiple-choice markets and their answers (default false). Polymarket individual market outcomes are always included."
+                  },
+                  "slug": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,199}$",
+                    "description": "Exact Polymarket market slug, including closed markets. Cannot be combined with q."
+                  }
+                }
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "example": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "totalMatches": {
+                    "type": "integer"
+                  },
+                  "markets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "matchedMarkets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "sources": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "required": [
+                  "query",
+                  "totalMatches",
+                  "markets",
+                  "sources"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+
+  cryptoBriefing: {
+    "priceUsd": "$0.020",
+    "amountAtomic": "20000",
+    "description": "Use when you need a combined crypto market briefing for one or more cryptocurrencies: current prices, 24-hour and 7-day changes, recent crypto news linked to each asset, headline sentiment, Fear and Greed Index, perpetual funding rates and related prediction market odds.",
+    "tags": [
+      "crypto",
+      "bitcoin",
+      "crypto-news",
+      "market-overview",
+      "market-briefing",
+      "sentiment",
+      "prediction-markets"
+    ],
+    "bazaar": {
+      "info": {
+        "input": {
+          "type": "http",
+          "method": "GET",
+          "queryParams": {
+            "symbols": "BTC,ETH,SOL",
+            "limit": "8"
+          }
+        },
+        "output": {
+          "type": "json",
+          "example": {
+            "symbols": [
+              "BTC",
+              "ETH",
+              "SOL"
+            ],
+            "highlights": [
+              "Bitcoin is trading at 49408.68 USDT (-3.37% over 24 hours)."
+            ],
+            "assets": [
+              {
+                "symbol": "BTC",
+                "name": "Bitcoin",
+                "market": {
+                  "price": 49408.68,
+                  "changePercent": -3.37,
+                  "quoteCurrency": "USDT"
+                }
+              }
+            ],
+            "news": [],
+            "fearGreed": {
+              "value": 19,
+              "classification": "Extreme Fear"
+            }
+          }
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "http"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "GET",
+                  "POST"
+                ]
+              },
+              "queryParams": {
+                "type": "object",
+                "properties": {
+                  "symbols": {
+                    "type": "string",
+                    "default": "BTC,ETH,SOL",
+                    "description": "1 to 5 comma-separated cryptocurrencies: BTC, ETH, SOL, XRP, ADA, DOGE, AVAX, DOT, LINK, LTC, BNB, SUI (default BTC,ETH,SOL)"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 15,
+                    "default": 8,
+                    "description": "Maximum number of news stories (1-15, default 8)"
+                  },
+                  "sinceHours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 168,
+                    "default": 48,
+                    "description": "Only include news published within this many hours (1-168, default 48)"
+                  }
+                }
+              },
+              "bodyType": {
+                "type": "string",
+                "enum": [
+                  "json"
+                ]
+              },
+              "body": {
+                "type": "object",
+                "properties": {
+                  "symbols": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ],
+                    "description": "1 to 5 comma-separated cryptocurrencies: BTC, ETH, SOL, XRP, ADA, DOGE, AVAX, DOT, LINK, LTC, BNB, SUI (default BTC,ETH,SOL). An array of tickers is also accepted."
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 15,
+                    "default": 8,
+                    "description": "Maximum number of news stories (1-15, default 8)"
+                  },
+                  "sinceHours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 168,
+                    "default": 48,
+                    "description": "Only include news published within this many hours (1-168, default 48)"
+                  }
+                }
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "example": {
+                "type": "object",
+                "properties": {
+                  "symbols": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "highlights": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "breadth": {
+                    "type": "object"
+                  },
+                  "assets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "news": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "newsSentiment": {
+                    "type": "object"
+                  },
+                  "fearGreed": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "derivatives": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "predictionMarkets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "required": [
+                  "symbols",
+                  "highlights",
+                  "assets",
+                  "news",
                   "sources"
                 ]
               }

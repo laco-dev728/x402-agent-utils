@@ -42,9 +42,11 @@ const PAID_PATHS = [
   "/api/currency-convert",
   "/api/crypto-analysis",
   "/api/news-search",
+  "/api/prediction-markets",
+  "/api/crypto-briefing",
 ] as const;
 
-export const OPENAPI_VERSION = "2.3.0";
+export const OPENAPI_VERSION = "2.4.0";
 
 export function buildWellKnown(origin: string) {
   return { version: 1, resources: PAID_PATHS.map((p) => origin + p) };
@@ -548,7 +550,7 @@ export function buildOpenApi(origin: string) {
       title: "Agent Utils x402 API",
       version: OPENAPI_VERSION,
       description:
-        "Pay-per-request utilities for AI agents (crypto technical analysis, multilingual news search, weather forecasts, fiat and crypto currency conversion, dependency vulnerability scanning, cited knowledge search, HTML to Markdown, page metadata, validation, DNS, npm/MCP security audit, web security audit, structured data extraction, Base on-chain peek, EVM token safety & rug-check, multi-chain EVM gas quote, GitHub repository audit, OpenAPI 3.x & x402 linter, robots.txt & sitemap crawler, page & text diff, RSS/Atom feed digest, Base tx decoder, ENS/Basenames resolver, domain intelligence & RDAP, JWT security inspector, cron expression explainer, Base portfolio balances, HTTP probe, email auth deliverability audit, website AI-readiness audit, x402 endpoint auditor, DeFi chain TVL rankings, website tech stack fingerprinting, Base smart contract & proxy ABI inspection, live multi-chain DEX quotes & liquidity, SSL/TLS & Certificate Transparency audits). 41 live utilities paid in USDC on Base via x402 v2. MCP server at " +
+        "Pay-per-request utilities for AI agents (prediction market odds, crypto news and market briefings, crypto technical analysis, multilingual news search, weather forecasts, fiat and crypto currency conversion, dependency vulnerability scanning, cited knowledge search, HTML to Markdown, page metadata, validation, DNS, npm/MCP security audit, web security audit, structured data extraction, Base on-chain peek, EVM token safety & rug-check, multi-chain EVM gas quote, GitHub repository audit, OpenAPI 3.x & x402 linter, robots.txt & sitemap crawler, page & text diff, RSS/Atom feed digest, Base tx decoder, ENS/Basenames resolver, domain intelligence & RDAP, JWT security inspector, cron expression explainer, Base portfolio balances, HTTP probe, email auth deliverability audit, website AI-readiness audit, x402 endpoint auditor, DeFi chain TVL rankings, website tech stack fingerprinting, Base smart contract & proxy ABI inspection, live multi-chain DEX quotes & liquidity, SSL/TLS & Certificate Transparency audits). 43 live utilities paid in USDC on Base via x402 v2. MCP server at " +
         origin +
         "/mcp",
     },
@@ -828,6 +830,14 @@ export function buildOpenApi(origin: string) {
         get: op("searchNews", "newsSearch", {"type": "object", "properties": {"query": {"type": ["string", "null"]}, "totalMatches": {"type": "integer"}, "articles": {"type": "array", "items": {"type": "object"}}, "publishers": {"type": "array", "items": {"type": "object"}}, "sources": {"type": "array", "items": {"type": "object"}}}, "required": ["query", "totalMatches", "articles", "sources"]}, {"parameters": [{"name": "q", "in": "query", "required": false, "description": "Optional topic, company, person or event. Omit to get current top headlines.", "schema": {"type": "string", "minLength": 2, "maxLength": 200}}, {"name": "category", "in": "query", "required": false, "description": "News category (default top). When combined with q, narrows the search to this category.", "schema": {"type": "string", "enum": ["top", "world", "business", "technology", "science", "health", "crypto"], "default": "top"}}, {"name": "lang", "in": "query", "required": false, "description": "Language code (default en)", "schema": {"type": "string", "enum": ["en", "sk", "cs", "de", "fr", "es", "it", "pt", "pl", "nl", "ja", "uk"], "default": "en"}}, {"name": "limit", "in": "query", "required": false, "description": "Maximum number of grouped news stories (1-20, default 10)", "schema": {"type": "integer", "minimum": 1, "maximum": 20, "default": 10}}, {"name": "sinceHours", "in": "query", "required": false, "description": "Only include articles published within this many hours (1-720, default 168)", "schema": {"type": "integer", "minimum": 1, "maximum": 720, "default": 168}}, {"name": "sort", "in": "query", "required": false, "description": "relevance (provider ranking) or newest (default relevance)", "schema": {"type": "string", "enum": ["relevance", "newest"]}}]}),
         post: op("searchNewsPost", "newsSearch", {"type": "object", "properties": {"query": {"type": ["string", "null"]}, "totalMatches": {"type": "integer"}, "articles": {"type": "array", "items": {"type": "object"}}, "publishers": {"type": "array", "items": {"type": "object"}}, "sources": {"type": "array", "items": {"type": "object"}}}, "required": ["query", "totalMatches", "articles", "sources"]}, jsonBody({"type": "object", "properties": {"q": {"type": "string", "minLength": 2, "maxLength": 200, "description": "Optional topic, company, person or event. Omit to get current top headlines."}, "category": {"type": "string", "enum": ["top", "world", "business", "technology", "science", "health", "crypto"], "default": "top", "description": "News category (default top). When combined with q, narrows the search to this category."}, "lang": {"type": "string", "enum": ["en", "sk", "cs", "de", "fr", "es", "it", "pt", "pl", "nl", "ja", "uk"], "default": "en", "description": "Language code (default en)"}, "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 10, "description": "Maximum number of grouped news stories (1-20, default 10)"}, "sinceHours": {"type": "integer", "minimum": 1, "maximum": 720, "default": 168, "description": "Only include articles published within this many hours (1-720, default 168)"}, "sort": {"type": "string", "enum": ["relevance", "newest"], "description": "relevance (provider ranking) or newest (default relevance)"}}})),
       },
+      "/api/prediction-markets": {
+        get: op("searchPredictionMarkets", "predictionMarkets", {"type": "object", "properties": {"query": {"type": ["string", "null"]}, "totalMatches": {"type": "integer"}, "markets": {"type": "array", "items": {"type": "object"}}, "matchedMarkets": {"type": "array", "items": {"type": "object"}}, "sources": {"type": "array", "items": {"type": "object"}}}, "required": ["query", "totalMatches", "markets", "sources"]}, {"parameters": [{"name": "q", "in": "query", "required": false, "description": "Optional topic to search, e.g. bitcoin, election or artificial intelligence. Omit for trending markets.", "schema": {"type": "string", "minLength": 2, "maxLength": 120}}, {"name": "source", "in": "query", "required": false, "description": "Prediction market provider (default all)", "schema": {"type": "string", "enum": ["all", "polymarket", "manifold"], "default": "all"}}, {"name": "limit", "in": "query", "required": false, "description": "Maximum number of markets returned (1-20, default 6)", "schema": {"type": "integer", "minimum": 1, "maximum": 20, "default": 6}}, {"name": "sort", "in": "query", "required": false, "description": "Sort by 24-hour volume, liquidity, earliest closing time or 24-hour probability change", "schema": {"type": "string", "enum": ["volume24h", "liquidity", "ending", "movers"], "default": "volume24h"}}, {"name": "minLiquidity", "in": "query", "required": false, "description": "Minimum liquidity in the provider's own currency (Polymarket USD, Manifold MANA)", "schema": {"type": "number", "minimum": 0, "maximum": 1000000000}}, {"name": "includeMultipleChoice", "in": "query", "required": false, "description": "Include Manifold multiple-choice markets and their answers (default false). Polymarket individual market outcomes are always included.", "schema": {"type": "boolean", "default": false}}, {"name": "slug", "in": "query", "required": false, "description": "Exact Polymarket market slug, including closed markets. Cannot be combined with q.", "schema": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,199}$"}}]}),
+        post: op("searchPredictionMarketsPost", "predictionMarkets", {"type": "object", "properties": {"query": {"type": ["string", "null"]}, "totalMatches": {"type": "integer"}, "markets": {"type": "array", "items": {"type": "object"}}, "matchedMarkets": {"type": "array", "items": {"type": "object"}}, "sources": {"type": "array", "items": {"type": "object"}}}, "required": ["query", "totalMatches", "markets", "sources"]}, jsonBody({"type": "object", "properties": {"q": {"type": "string", "minLength": 2, "maxLength": 120, "description": "Optional topic to search, e.g. bitcoin, election or artificial intelligence. Omit for trending markets."}, "source": {"type": "string", "enum": ["all", "polymarket", "manifold"], "default": "all", "description": "Prediction market provider (default all)"}, "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 6, "description": "Maximum number of markets returned (1-20, default 6)"}, "sort": {"type": "string", "enum": ["volume24h", "liquidity", "ending", "movers"], "default": "volume24h", "description": "Sort by 24-hour volume, liquidity, earliest closing time or 24-hour probability change"}, "minLiquidity": {"type": "number", "minimum": 0, "maximum": 1000000000, "description": "Minimum liquidity in the provider's own currency (Polymarket USD, Manifold MANA)"}, "includeMultipleChoice": {"type": "boolean", "default": false, "description": "Include Manifold multiple-choice markets and their answers (default false). Polymarket individual market outcomes are always included."}, "slug": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,199}$", "description": "Exact Polymarket market slug, including closed markets. Cannot be combined with q."}}})),
+      },
+      "/api/crypto-briefing": {
+        get: op("getCryptoBriefing", "cryptoBriefing", {"type": "object", "properties": {"symbols": {"type": "array", "items": {"type": "string"}}, "highlights": {"type": "array", "items": {"type": "string"}}, "breadth": {"type": "object"}, "assets": {"type": "array", "items": {"type": "object"}}, "news": {"type": "array", "items": {"type": "object"}}, "newsSentiment": {"type": "object"}, "fearGreed": {"type": ["object", "null"]}, "derivatives": {"type": ["object", "null"]}, "predictionMarkets": {"type": "array", "items": {"type": "object"}}}, "required": ["symbols", "highlights", "assets", "news", "sources"]}, {"parameters": [{"name": "symbols", "in": "query", "required": false, "description": "1 to 5 comma-separated cryptocurrencies: BTC, ETH, SOL, XRP, ADA, DOGE, AVAX, DOT, LINK, LTC, BNB, SUI (default BTC,ETH,SOL)", "schema": {"type": "string", "default": "BTC,ETH,SOL"}}, {"name": "limit", "in": "query", "required": false, "description": "Maximum number of news stories (1-15, default 8)", "schema": {"type": "integer", "minimum": 1, "maximum": 15, "default": 8}}, {"name": "sinceHours", "in": "query", "required": false, "description": "Only include news published within this many hours (1-168, default 48)", "schema": {"type": "integer", "minimum": 1, "maximum": 168, "default": 48}}]}),
+        post: op("getCryptoBriefingPost", "cryptoBriefing", {"type": "object", "properties": {"symbols": {"type": "array", "items": {"type": "string"}}, "highlights": {"type": "array", "items": {"type": "string"}}, "breadth": {"type": "object"}, "assets": {"type": "array", "items": {"type": "object"}}, "news": {"type": "array", "items": {"type": "object"}}, "newsSentiment": {"type": "object"}, "fearGreed": {"type": ["object", "null"]}, "derivatives": {"type": ["object", "null"]}, "predictionMarkets": {"type": "array", "items": {"type": "object"}}}, "required": ["symbols", "highlights", "assets", "news", "sources"]}, jsonBody({"type": "object", "properties": {"symbols": {"anyOf": [{"type": "string"}, {"type": "array", "minItems": 1, "maxItems": 5, "items": {"type": "string"}}], "description": "1 to 5 comma-separated cryptocurrencies: BTC, ETH, SOL, XRP, ADA, DOGE, AVAX, DOT, LINK, LTC, BNB, SUI (default BTC,ETH,SOL). An array of tickers is also accepted."}, "limit": {"type": "integer", "minimum": 1, "maximum": 15, "default": 8, "description": "Maximum number of news stories (1-15, default 8)"}, "sinceHours": {"type": "integer", "minimum": 1, "maximum": 168, "default": 48, "description": "Only include news published within this many hours (1-168, default 48)"}}})),
+      },
       "/api/github-releases": {
         get: op("getGithubReleases", "githubReleases", githubReleases, {
           parameters: [
@@ -885,12 +895,14 @@ export function buildLlmsTxt(origin: string, payTo?: string): string {
     { path: "/api/currency-convert", methods: "GET, POST", key: "currencyConvert", mcp: "convert_currency" },
     { path: "/api/crypto-analysis", methods: "GET, POST", key: "cryptoAnalysis", mcp: "analyze_crypto_market" },
     { path: "/api/news-search", methods: "GET, POST", key: "newsSearch", mcp: "search_news" },
+    { path: "/api/prediction-markets", methods: "GET, POST", key: "predictionMarkets", mcp: "search_prediction_markets" },
+    { path: "/api/crypto-briefing", methods: "GET, POST", key: "cryptoBriefing", mcp: "get_crypto_briefing" },
   ];
 
   const lines = [
     "# Agent Utils x402 API",
     "",
-    "> Pay-per-request micro-API and Streamable HTTP MCP server for AI agents. 41 live utilities (including 3 premium composite reports at $0.08–$0.15) paid per call in USDC on Base (eip155:8453) via x402 v2. Zero API keys, zero signup, instant EIP-3009 settlement.",
+    "> Pay-per-request micro-API and Streamable HTTP MCP server for AI agents. 43 live utilities (including 3 premium composite reports at $0.08–$0.15) paid per call in USDC on Base (eip155:8453) via x402 v2. Zero API keys, zero signup, instant EIP-3009 settlement.",
     "",
     "## Payment & Protocol",
     "- Protocol: x402 v2 (HTTP 402 + base64 PAYMENT-REQUIRED / PAYMENT-SIGNATURE / PAYMENT-RESPONSE headers)",
@@ -902,12 +914,12 @@ export function buildLlmsTxt(origin: string, payTo?: string): string {
     "",
     "## Discovery",
     `- [OpenAPI 3.1 Specification](${origin}/openapi.json): Full machine-readable schema with x-payment-info`,
-    `- [x402 Well-Known Manifest](${origin}/.well-known/x402): List of all 41 paid resource URLs`,
-    `- [A2A Agent Card](${origin}/.well-known/agent.json): Agent2Agent discovery card listing all 41 skills & x402 v2 payment metadata`,
+    `- [x402 Well-Known Manifest](${origin}/.well-known/x402): List of all 43 paid resource URLs`,
+    `- [A2A Agent Card](${origin}/.well-known/agent.json): Agent2Agent discovery card listing all 43 skills & x402 v2 payment metadata`,
     `- [Service Overview](${origin}/): JSON/HTML catalog of all endpoints`,
     `- [Healthcheck](${origin}/health): Free live status check`,
     "",
-    "## Paid Endpoints (41 Tools)",
+    "## Paid Endpoints (43 Tools)",
     ...endpoints.map((ep) => {
       const cfg = PAID_ROUTES[ep.key];
       return `- [${ep.path}](${origin}${ep.path}) (${ep.methods}, ${cfg.priceUsd} USDC, MCP: \`${ep.mcp}\`): ${cfg.description}`;
@@ -989,13 +1001,15 @@ const CATALOG_TOOLS: Array<{ path: string; mcp: string; key: keyof typeof PAID_R
   { path: "/api/currency-convert", mcp: "convert_currency", key: "currencyConvert", short: "Current and historical fiat and cryptocurrency conversion" },
   { path: "/api/crypto-analysis", mcp: "analyze_crypto_market", key: "cryptoAnalysis", short: "Crypto technical analysis, volatility, perpetual funding and market sentiment" },
   { path: "/api/news-search", mcp: "search_news", key: "newsSearch", short: "Latest multilingual news search with deduplicated stories and source links" },
+  { path: "/api/prediction-markets", mcp: "search_prediction_markets", key: "predictionMarkets", short: "Polymarket and Manifold prediction market odds, volume and liquidity" },
+  { path: "/api/crypto-briefing", mcp: "get_crypto_briefing", key: "cryptoBriefing", short: "Combined crypto prices, asset-linked news, sentiment, funding and prediction odds" },
 ];
 
 export function buildAgentCard(origin: string, payTo?: string) {
   return {
     name: "Agent Utils x402 API & MCP",
     description:
-      "Pay-per-request micro-API and Streamable HTTP MCP server offering 41 live web, security, developer, and Base/DeFi utilities paid in USDC on Base (eip155:8453) via x402 v2. Zero API keys or signup required.",
+      "Pay-per-request micro-API and Streamable HTTP MCP server offering 43 live web, security, developer, and Base/DeFi utilities paid in USDC on Base (eip155:8453) via x402 v2. Zero API keys or signup required.",
     url: origin,
     version: OPENAPI_VERSION,
     protocolVersion: "0.2.0",
@@ -1083,11 +1097,11 @@ a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
 <body>
 <main>
 <h1>${service}</h1>
-<p class="sub">Pay-Per-Request Micro-API &amp; MCP Server (Base USDC via x402 v2) — 41 live utilities for AI agents &amp; developers, including 3 Premium Deep-Dive Composite Reports ($0.08–$0.15 USDC).</p>
+<p class="sub">Pay-Per-Request Micro-API &amp; MCP Server (Base USDC via x402 v2) — 43 live utilities for AI agents &amp; developers, including 3 Premium Deep-Dive Composite Reports ($0.08–$0.15 USDC).</p>
 <div class="badges">
 <span class="b live">&#9679; LIVE</span>
 <span class="b">0 API Keys Needed</span>
-<span class="b">41 Tools ($0.002–$0.15)</span>
+<span class="b">43 Tools ($0.002–$0.15)</span>
 <span class="b">Network: ${network}</span>
 <span class="b">Streamable HTTP MCP</span>
 </div>

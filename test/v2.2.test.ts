@@ -107,12 +107,12 @@ describe("v2.2.0 discovery and payments", () => {
     expect(html).toContain("/api/weather");
     expect(html).toContain("/api/currency-convert");
     const oa = await (await app.request(origin + "/openapi.json", {}, env)).json() as any;
-    expect(oa.info.version).toBe("2.3.0");
+    expect(oa.info.version).toBe("2.4.0");
     expect(oa.paths["/api/weather"].get["x-payment-info"].price.amount).toBe("0.003");
     expect(oa.paths["/api/currency-convert"].post["x-payment-info"].price.amount).toBe("0.002");
     const health = await (await app.request(origin + "/health", {}, env)).json() as any;
-    expect(health.version).toBe("2.3.0");
-    expect(health.endpoints).toHaveLength(42);
+    expect(health.version).toBe("2.4.0");
+    expect(health.endpoints).toHaveLength(44);
     const sitemap = await (await app.request(origin + "/sitemap.xml", {}, env)).text();
     expect(sitemap).toContain(origin);
     expect(sitemap).not.toContain("steeling.workers.dev");
@@ -136,7 +136,7 @@ describe("v2.2.0 discovery and payments", () => {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
     }, env)).json() as any;
-    expect(list.result.tools).toHaveLength(41);
+    expect(list.result.tools).toHaveLength(43);
     for (const name of ["get_weather_forecast", "convert_currency"]) {
       expect(list.result.tools.map((t: any) => t.name)).toContain(name);
       const res = await app.request(origin + "/mcp", {

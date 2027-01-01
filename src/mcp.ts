@@ -54,6 +54,8 @@ import { getWeather, WeatherInputError } from "./tools/weather";
 import { convertCurrency, CurrencyConvertInputError } from "./tools/currencyConvert";
 import { analyzeCrypto, CryptoAnalysisInputError } from "./tools/cryptoAnalysis";
 import { searchNews, NewsSearchInputError } from "./tools/newsSearch";
+import { searchPredictionMarkets, PredictionMarketsInputError } from "./tools/predictionMarkets";
+import { getCryptoBriefing, CryptoBriefingInputError } from "./tools/cryptoBriefing";
 import { SsrfError } from "./ssrf";
 
 interface JsonRpcRequest {
@@ -580,6 +582,18 @@ const MCP_TOOLS = [
     inputSchema: {"type": "object", "properties": {"q": {"type": "string", "minLength": 2, "maxLength": 200, "description": "Optional topic, company, person or event. Omit to get current top headlines."}, "category": {"type": "string", "enum": ["top", "world", "business", "technology", "science", "health", "crypto"], "default": "top", "description": "News category (default top). When combined with q, narrows the search to this category."}, "lang": {"type": "string", "enum": ["en", "sk", "cs", "de", "fr", "es", "it", "pt", "pl", "nl", "ja", "uk"], "default": "en", "description": "Language code (default en)"}, "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 10, "description": "Maximum number of grouped news stories (1-20, default 10)"}, "sinceHours": {"type": "integer", "minimum": 1, "maximum": 720, "default": 168, "description": "Only include articles published within this many hours (1-720, default 168)"}, "sort": {"type": "string", "enum": ["relevance", "newest"], "description": "relevance (provider ranking) or newest (default relevance)"}}, "required": []},
     annotations: { priceUsd: PAID_ROUTES.newsSearch.priceUsd, x402Version: 2 },
   },
+  {
+    name: "search_prediction_markets",
+    description: PAID_ROUTES.predictionMarkets.description + " Price: " + PAID_ROUTES.predictionMarkets.priceUsd + " USDC on Base (x402 v2).",
+    inputSchema: {"type": "object", "properties": {"q": {"type": "string", "minLength": 2, "maxLength": 120, "description": "Optional topic to search, e.g. bitcoin, election or artificial intelligence. Omit for trending markets."}, "source": {"type": "string", "enum": ["all", "polymarket", "manifold"], "default": "all", "description": "Prediction market provider (default all)"}, "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 6, "description": "Maximum number of markets returned (1-20, default 6)"}, "sort": {"type": "string", "enum": ["volume24h", "liquidity", "ending", "movers"], "default": "volume24h", "description": "Sort by 24-hour volume, liquidity, earliest closing time or 24-hour probability change"}, "minLiquidity": {"type": "number", "minimum": 0, "maximum": 1000000000, "description": "Minimum liquidity in the provider's own currency (Polymarket USD, Manifold MANA)"}, "includeMultipleChoice": {"type": "boolean", "default": false, "description": "Include Manifold multiple-choice markets and their answers (default false). Polymarket individual market outcomes are always included."}, "slug": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,199}$", "description": "Exact Polymarket market slug, including closed markets. Cannot be combined with q."}}, "required": []},
+    annotations: { priceUsd: PAID_ROUTES.predictionMarkets.priceUsd, x402Version: 2 },
+  },
+  {
+    name: "get_crypto_briefing",
+    description: PAID_ROUTES.cryptoBriefing.description + " Price: " + PAID_ROUTES.cryptoBriefing.priceUsd + " USDC on Base (x402 v2).",
+    inputSchema: {"type": "object", "properties": {"symbols": {"anyOf": [{"type": "string"}, {"type": "array", "minItems": 1, "maxItems": 5, "items": {"type": "string"}}], "description": "1 to 5 comma-separated cryptocurrencies: BTC, ETH, SOL, XRP, ADA, DOGE, AVAX, DOT, LINK, LTC, BNB, SUI (default BTC,ETH,SOL). An array of tickers is also accepted."}, "limit": {"type": "integer", "minimum": 1, "maximum": 15, "default": 8, "description": "Maximum number of news stories (1-15, default 8)"}, "sinceHours": {"type": "integer", "minimum": 1, "maximum": 168, "default": 48, "description": "Only include news published within this many hours (1-168, default 48)"}}, "required": []},
+    annotations: { priceUsd: PAID_ROUTES.cryptoBriefing.priceUsd, x402Version: 2 },
+  },
 ] as const;
 
 const TOOL_ROUTE_MAP: Record<string, PaidRouteConfig> = {
@@ -624,6 +638,8 @@ const TOOL_ROUTE_MAP: Record<string, PaidRouteConfig> = {
   search_knowledge: PAID_ROUTES.knowledgeSearch,
   analyze_crypto_market: PAID_ROUTES.cryptoAnalysis,
   search_news: PAID_ROUTES.newsSearch,
+  search_prediction_markets: PAID_ROUTES.predictionMarkets,
+  get_crypto_briefing: PAID_ROUTES.cryptoBriefing,
 };
 
 function rpcResult(id: string | number | null | undefined, result: unknown) {
@@ -665,7 +681,7 @@ export async function handleMcpRequest(
         capabilities: { tools: { listChanged: false } },
         serverInfo: {
           name: c.env.SERVICE_NAME || "Agent Utils x402 API",
-          version: "2.3.0",
+          version: "2.4.0",
         },
       })
     );
@@ -980,10 +996,14 @@ export async function handleMcpRequest(
         toolOutput = await analyzeCrypto(args);
       } else if (toolName === "search_news") {
         toolOutput = await searchNews(args);
+      } else if (toolName === "search_prediction_markets") {
+        toolOutput = await searchPredictionMarkets(args);
+      } else if (toolName === "get_crypto_briefing") {
+        toolOutput = await getCryptoBriefing(args);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Tool execution failed";
-      const code = err instanceof SsrfError || err instanceof DependencyVulnsInputError || err instanceof KnowledgeSearchInputError || err instanceof WeatherInputError || err instanceof CurrencyConvertInputError || err instanceof CryptoAnalysisInputError || err instanceof NewsSearchInputError ? -32602 : -32000;
+      const code = err instanceof SsrfError || err instanceof DependencyVulnsInputError || err instanceof KnowledgeSearchInputError || err instanceof WeatherInputError || err instanceof CurrencyConvertInputError || err instanceof CryptoAnalysisInputError || err instanceof NewsSearchInputError || err instanceof PredictionMarketsInputError || err instanceof CryptoBriefingInputError ? -32602 : -32000;
       return c.json(rpcError(req.id, code, msg), 400);
     }
 

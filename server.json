@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.laco-dev728/x402-agent-utils",
   "title": "Agent Utils x402 API & MCP",
-  "description": "41 pay-per-request AI agent tools: crypto analysis, news, security, weather, research via x402 v2.",
-  "version": "2.3.0",
+  "description": "43 pay-per-request AI agent tools: crypto, prediction markets, news, security, weather via x402 v2.",
+  "version": "2.4.0",
   "websiteUrl": "https://x402-agent-utils.quantmesh.workers.dev",
   "repository": {
     "url": "https://github.com/laco-dev728/x402-agent-utils",

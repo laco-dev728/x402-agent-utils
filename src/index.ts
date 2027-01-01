@@ -65,6 +65,8 @@ import { getWeather, WeatherInputError } from "./tools/weather";
 import { convertCurrency, CurrencyConvertInputError } from "./tools/currencyConvert";
 import { analyzeCrypto, CryptoAnalysisInputError } from "./tools/cryptoAnalysis";
 import { searchNews, NewsSearchInputError } from "./tools/newsSearch";
+import { searchPredictionMarkets, PredictionMarketsInputError } from "./tools/predictionMarkets";
+import { getCryptoBriefing, CryptoBriefingInputError } from "./tools/cryptoBriefing";
 import { handleMcpRequest } from "./mcp";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -343,10 +345,22 @@ function getOverview(env: Env) {
         description: PAID_ROUTES.newsSearch.description,
       },
       {
+        path: "/api/prediction-markets",
+        methods: ["GET", "POST"],
+        price: PAID_ROUTES.predictionMarkets.priceUsd,
+        description: PAID_ROUTES.predictionMarkets.description,
+      },
+      {
+        path: "/api/crypto-briefing",
+        methods: ["GET", "POST"],
+        price: PAID_ROUTES.cryptoBriefing.priceUsd,
+        description: PAID_ROUTES.cryptoBriefing.description,
+      },
+      {
         path: "/mcp",
         methods: ["POST"],
         price: "tools/list free; tools/call $0.002-$0.15",
-        description: "Streamable HTTP MCP server (JSON-RPC 2.0) exposing all 41 tools.",
+        description: "Streamable HTTP MCP server (JSON-RPC 2.0) exposing all 43 tools.",
       },
     ],
     usage: {
@@ -446,6 +460,8 @@ app.get("/health", (c) => {
       "/api/currency-convert",
       "/api/crypto-analysis",
       "/api/news-search",
+      "/api/prediction-markets",
+      "/api/crypto-briefing",
       "/mcp",
     ],
   });
@@ -1563,6 +1579,50 @@ app.on(["GET", "POST"], "/api/news-search", async (c) => {
     return c.json(await searchNews(input));
   } catch (err) {
     if (err instanceof NewsSearchInputError) {
+      return c.json({ error: err.message }, 400);
+    }
+    return c.json({ error: err instanceof Error ? err.message : "Upstream service failed" }, 502);
+  }
+});
+
+// --- Paid Endpoint 42: predictionMarkets ($0.006) ---
+app.use("/api/prediction-markets", x402Middleware(PAID_ROUTES.predictionMarkets));
+
+app.on(["GET", "POST"], "/api/prediction-markets", async (c) => {
+  try {
+    let input: Record<string, unknown> = { ...c.req.query() };
+    if (c.req.method === "POST") {
+      const body = await c.req.json().catch(() => null);
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return c.json({ error: "POST body must be a JSON object" }, 400);
+      }
+      input = { ...input, ...body };
+    }
+    return c.json(await searchPredictionMarkets(input));
+  } catch (err) {
+    if (err instanceof PredictionMarketsInputError) {
+      return c.json({ error: err.message }, 400);
+    }
+    return c.json({ error: err instanceof Error ? err.message : "Upstream service failed" }, 502);
+  }
+});
+
+// --- Paid Endpoint 43: cryptoBriefing ($0.020) ---
+app.use("/api/crypto-briefing", x402Middleware(PAID_ROUTES.cryptoBriefing));
+
+app.on(["GET", "POST"], "/api/crypto-briefing", async (c) => {
+  try {
+    let input: Record<string, unknown> = { ...c.req.query() };
+    if (c.req.method === "POST") {
+      const body = await c.req.json().catch(() => null);
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return c.json({ error: "POST body must be a JSON object" }, 400);
+      }
+      input = { ...input, ...body };
+    }
+    return c.json(await getCryptoBriefing(input));
+  } catch (err) {
+    if (err instanceof CryptoBriefingInputError) {
       return c.json({ error: err.message }, 400);
     }
     return c.json({ error: err instanceof Error ? err.message : "Upstream service failed" }, 502);
